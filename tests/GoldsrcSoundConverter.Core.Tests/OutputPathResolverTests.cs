@@ -161,7 +161,7 @@ public sealed class OutputPathResolverTests : IDisposable
   }
 
   [Fact]
-  public void RootComparisonIsCaseInsensitive()
+  public void RootComparisonFollowsFileSystemCaseRules()
   {
     var root = Path.Combine(_temp.Path, "sounds");
     var nested = Path.Combine(root, "weapons");
@@ -175,7 +175,11 @@ public sealed class OutputPathResolverTests : IDisposable
 
     var result = OutputPathResolver.Resolve(source, Path.Combine(_temp.Path, "SOUNDS"), options);
 
-    Assert.Equal(Path.Combine(output, "weapons", "shot.wav"), result);
+    var expected = PathSemantics.IsCaseSensitive
+      ? Path.Combine(output, "shot.wav")
+      : Path.Combine(output, "weapons", "shot.wav");
+
+    Assert.Equal(expected, result);
   }
 
   [Fact]
