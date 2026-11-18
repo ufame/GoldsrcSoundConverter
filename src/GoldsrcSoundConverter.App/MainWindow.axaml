@@ -1,34 +1,23 @@
-﻿<Window x:Class="GoldsrcSoundConverter.App.MainWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:controls="clr-namespace:GoldsrcSoundConverter.App.Controls"
+        xmlns:controls="using:GoldsrcSoundConverter.App.Controls"
+        xmlns:vm="using:GoldsrcSoundConverter.App.ViewModels"
+        x:Class="GoldsrcSoundConverter.App.MainWindow"
+        x:DataType="vm:MainViewModel"
         Title="GoldSrc Sound Converter — конвертер звуков для CS 1.6"
-        Icon="Assets/icon.ico"
+        Icon="/Assets/icon.png"
         Width="1400"
         Height="900"
         MinWidth="1080"
         MinHeight="680"
-        AllowDrop="True"
-        Background="{StaticResource WindowBgBrush}"
-        Closing="OnWindowClosing"
-        Drop="OnWindowDrop"
-        DragOver="OnWindowDragOver"
+        Background="{DynamicResource WindowBgBrush}"
+        DragDrop.AllowDrop="True"
+        DragDrop.DragOver="OnWindowDragOver"
+        DragDrop.Drop="OnWindowDrop"
         FontSize="13"
-        Foreground="{StaticResource TextBrush}"
-        WindowStartupLocation="CenterScreen">
-    <Window.Resources>
-        <ContextMenu x:Key="TextEditContextMenu" x:Shared="False">
-            <MenuItem Command="ApplicationCommands.Undo" Header="Отменить" InputGestureText="Ctrl+Z" />
-            <MenuItem Command="ApplicationCommands.Redo" Header="Повторить" InputGestureText="Ctrl+Y" />
-            <Separator />
-            <MenuItem Command="ApplicationCommands.Cut" Header="Вырезать" InputGestureText="Ctrl+X" />
-            <MenuItem Command="ApplicationCommands.Copy" Header="Копировать" InputGestureText="Ctrl+C" />
-            <MenuItem Command="ApplicationCommands.Paste" Header="Вставить" InputGestureText="Ctrl+V" />
-            <MenuItem Command="ApplicationCommands.Delete" Header="Удалить" InputGestureText="Del" />
-            <Separator />
-            <MenuItem Command="ApplicationCommands.SelectAll" Header="Выделить всё" InputGestureText="Ctrl+A" />
-        </ContextMenu>
-    </Window.Resources>
+        Foreground="{DynamicResource TextBrush}"
+        WindowStartupLocation="CenterScreen"
+        Closing="OnWindowClosing">
     <Grid Margin="10">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -43,13 +32,13 @@
             <Button Content="Добавить папку" Margin="6,0,0,0" Command="{Binding Queue.AddFolderCommand}" />
             <Button Content="Удалить" Margin="6,0,0,0" Command="{Binding Queue.RemoveSelectedCommand}" />
             <Button Content="Очистить" Margin="6,0,0,0" Command="{Binding Queue.ClearCommand}" />
-            <Button Content="▶ Начать конвертацию"
+            <Button Classes="accent"
+                    Content="▶ Начать конвертацию"
                     Margin="18,0,0,0"
-                    Style="{StaticResource AccentButton}"
                     Command="{Binding Conversion.StartCommand}" />
             <Button Content="Отмена" Margin="6,0,0,0" Command="{Binding Conversion.CancelCommand}" />
             <TextBlock Margin="16,0,0,0"
-                       Foreground="{StaticResource TextMutedBrush}"
+                       Foreground="{DynamicResource TextMutedBrush}"
                        TextTrimming="CharacterEllipsis"
                        Text="{Binding Conversion.FfmpegStatusText}" />
         </WrapPanel>
@@ -62,76 +51,75 @@
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0"
-                    Background="{StaticResource PanelBgBrush}"
-                    BorderBrush="{StaticResource BorderBrush}"
+                    Background="{DynamicResource PanelBgBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1"
                     CornerRadius="4">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
                     <StackPanel>
-                        <TextBlock Text="ВЫХОД" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,8" />
+                        <TextBlock Text="ВЫХОД" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,8" />
 
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <RadioButton Content="WAV" IsChecked="{Binding Conversion.IsWavFormat}" />
-                            <RadioButton Content="MP3" Margin="16,0,0,0" IsChecked="{Binding Conversion.IsMp3Format}" />
+                            <RadioButton Content="WAV" IsChecked="{Binding Conversion.IsWavFormat, Mode=TwoWay}" />
+                            <RadioButton Content="MP3" Margin="16,0,0,0" IsChecked="{Binding Conversion.IsMp3Format, Mode=TwoWay}" />
                         </StackPanel>
 
-                        <TextBlock Text="Пресет" Foreground="{StaticResource TextMutedBrush}" Margin="0,4,0,4" />
+                        <TextBlock Text="Пресет" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,4" />
                         <ComboBox ItemsSource="{Binding Presets.Items}"
                                   SelectedItem="{Binding Presets.SelectedItem}"
-                                  DisplayMemberPath="Name" />
+                                  DisplayMemberBinding="{Binding Name}" />
 
-                        <TextBlock Text="Частота дискретизации" Foreground="{StaticResource TextMutedBrush}" Margin="0,10,0,4" />
+                        <TextBlock Text="Частота дискретизации" Foreground="{DynamicResource TextMutedBrush}" Margin="0,10,0,4" />
                         <ComboBox ItemsSource="{Binding Conversion.SampleRates}" SelectedItem="{Binding Conversion.SampleRate}" />
 
-                        <TextBlock Text="Каналы" Foreground="{StaticResource TextMutedBrush}" Margin="0,10,0,4" />
+                        <TextBlock Text="Каналы" Foreground="{DynamicResource TextMutedBrush}" Margin="0,10,0,4" />
                         <ComboBox ItemsSource="{Binding Conversion.ChannelOptions}"
                                   SelectedValue="{Binding Conversion.Channels}"
-                                  SelectedValuePath="Value"
-                                  DisplayMemberPath="Display" />
+                                  SelectedValueBinding="{Binding Value}"
+                                  DisplayMemberBinding="{Binding Display}" />
 
-                        <TextBlock Text="Разрядность (WAV)" Foreground="{StaticResource TextMutedBrush}" Margin="0,10,0,4" />
+                        <TextBlock Text="Разрядность (WAV)" Foreground="{DynamicResource TextMutedBrush}" Margin="0,10,0,4" />
                         <ComboBox ItemsSource="{Binding Conversion.BitDepthOptions}"
                                   SelectedValue="{Binding Conversion.BitDepth}"
-                                  SelectedValuePath="Value"
-                                  DisplayMemberPath="Display"
+                                  SelectedValueBinding="{Binding Value}"
+                                  DisplayMemberBinding="{Binding Display}"
                                   IsEnabled="{Binding Conversion.IsWavFormat}" />
 
-                        <TextBlock Text="Битрейт MP3 (CBR)" Foreground="{StaticResource TextMutedBrush}" Margin="0,10,0,4" />
+                        <TextBlock Text="Битрейт MP3 (CBR)" Foreground="{DynamicResource TextMutedBrush}" Margin="0,10,0,4" />
                         <ComboBox ItemsSource="{Binding Conversion.Mp3Bitrates}"
                                   SelectedItem="{Binding Conversion.Mp3BitrateKbps}"
                                   IsEnabled="{Binding Conversion.IsMp3Format}" />
 
-                        <TextBlock Text="ОБРАБОТКА" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,18,0,8" />
+                        <TextBlock Text="ОБРАБОТКА" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,18,0,8" />
                         <CheckBox Content="Нормализовать пик (−0.3 dBFS)" IsChecked="{Binding Conversion.NormalizePeak}" />
                         <CheckBox Content="ASCII-имена файлов" Margin="0,8,0,0" IsChecked="{Binding Conversion.AsciiNames}" />
                         <CheckBox Content="Нижний регистр имён" Margin="0,8,0,0" IsChecked="{Binding Conversion.LowercaseNames}" />
                         <CheckBox Content="Сохранять структуру папок" Margin="0,8,0,0" IsChecked="{Binding Conversion.PreserveStructure}" />
 
-                        <TextBlock Text="ВЫВОД" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,18,0,8" />
-                        <TextBlock Text="Папка результатов" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
+                        <TextBlock Text="ВЫВОД" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,18,0,8" />
+                        <TextBlock Text="Папка результатов" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBox Grid.Column="0"
-                                     ContextMenu="{StaticResource TextEditContextMenu}"
-                                     Text="{Binding Settings.OutputDirectory, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding Settings.OutputDirectory}" />
                             <Button Grid.Column="1" Content="…" Margin="6,0,0,0" Command="{Binding Settings.BrowseOutputDirectoryCommand}" />
                         </Grid>
 
-                        <TextBlock Text="При совпадении имён" Foreground="{StaticResource TextMutedBrush}" Margin="0,10,0,4" />
+                        <TextBlock Text="При совпадении имён" Foreground="{DynamicResource TextMutedBrush}" Margin="0,10,0,4" />
                         <ComboBox ItemsSource="{Binding Conversion.CollisionOptions}"
                                   SelectedValue="{Binding Conversion.CollisionPolicy}"
-                                  SelectedValuePath="Value"
-                                  DisplayMemberPath="Display" />
+                                  SelectedValueBinding="{Binding Value}"
+                                  DisplayMemberBinding="{Binding Display}" />
 
-                        <TextBlock Text="Параллельных задач" Foreground="{StaticResource TextMutedBrush}" Margin="0,10,0,4" />
+                        <TextBlock Text="Параллельных задач" Foreground="{DynamicResource TextMutedBrush}" Margin="0,10,0,4" />
                         <ComboBox ItemsSource="{Binding Conversion.ParallelismOptions}" SelectedItem="{Binding Conversion.Parallelism}" />
 
-                        <TextBlock Text="FFMPEG" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,18,0,8" />
-                        <TextBlock Text="Свой ffmpeg.exe (необязательно)"
-                                   Foreground="{StaticResource TextMutedBrush}"
+                        <TextBlock Text="FFMPEG" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,18,0,8" />
+                        <TextBlock Text="Свой ffmpeg (необязательно)"
+                                   Foreground="{DynamicResource TextMutedBrush}"
                                    TextWrapping="Wrap"
                                    Margin="0,0,0,4" />
                         <Grid>
@@ -140,12 +128,11 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBox Grid.Column="0"
-                                     ContextMenu="{StaticResource TextEditContextMenu}"
-                                     Text="{Binding Conversion.FfmpegCustomPath, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding Conversion.FfmpegCustomPath}" />
                             <Button Grid.Column="1" Content="…" Margin="6,0,0,0" Command="{Binding Conversion.BrowseFfmpegCommand}" />
                         </Grid>
                         <TextBlock Text="{Binding Conversion.FfmpegDownloadText}"
-                                   Foreground="{StaticResource TextMutedBrush}"
+                                   Foreground="{DynamicResource TextMutedBrush}"
                                    TextWrapping="Wrap"
                                    Margin="0,6,0,0" />
                     </StackPanel>
@@ -154,31 +141,35 @@
 
             <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="Transparent" />
 
-            <DataGrid Grid.Column="2"
-                      x:Name="QueueGrid"
-                      ItemsSource="{Binding Queue.Items}"
-                      SelectedItem="{Binding Queue.SelectedItem}">
-                <DataGrid.Columns>
-                    <DataGridTemplateColumn Header="Файл" Width="2.2*">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding FileName}" ToolTip="{Binding SourcePath}" TextTrimming="CharacterEllipsis" />
+            <TableView Grid.Column="2"
+                       x:Name="QueueGrid"
+                       ItemsSource="{Binding Queue.Items}"
+                       SelectedItem="{Binding Queue.SelectedItem}">
+                <TableView.Columns>
+                    <TableViewColumn Header="Файл" Width="2.2*">
+                        <TableViewColumn.CellTemplate>
+                            <DataTemplate x:DataType="vm:QueueItemViewModel">
+                                <TextBlock Text="{Binding FileName}"
+                                           ToolTip.Tip="{Binding SourcePath}"
+                                           TextTrimming="CharacterEllipsis" />
                             </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Источник" Width="1.8*">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding InfoText}" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                        </TableViewColumn.CellTemplate>
+                    </TableViewColumn>
+                    <TableViewColumn Header="Источник" Width="1.8*">
+                        <TableViewColumn.CellTemplate>
+                            <DataTemplate x:DataType="vm:QueueItemViewModel">
+                                <TextBlock Text="{Binding InfoText}"
+                                           Foreground="{DynamicResource TextMutedBrush}"
+                                           TextTrimming="CharacterEllipsis" />
                             </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                    <DataGridTextColumn Header="Длительность" Width="110" Binding="{Binding DurationText}" />
-                    <DataGridTextColumn Header="Обрезка" Width="110" Binding="{Binding TrimText}" />
-                    <DataGridTextColumn Header="Размер" Width="110" Binding="{Binding TargetSizeText}" />
-                    <DataGridTemplateColumn Header="Прогресс" Width="150">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
+                        </TableViewColumn.CellTemplate>
+                    </TableViewColumn>
+                    <TableViewColumn Header="Длительность" Width="110" Binding="{Binding DurationText}" />
+                    <TableViewColumn Header="Обрезка" Width="110" Binding="{Binding TrimText}" />
+                    <TableViewColumn Header="Размер" Width="110" Binding="{Binding TargetSizeText}" />
+                    <TableViewColumn Header="Прогресс" Width="150">
+                        <TableViewColumn.CellTemplate>
+                            <DataTemplate x:DataType="vm:QueueItemViewModel">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -188,11 +179,11 @@
                                     <TextBlock Grid.Column="1" Margin="6,0,0,0" FontSize="11" Text="{Binding ProgressText}" />
                                 </Grid>
                             </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                    <DataGridTextColumn Header="Статус" Width="180" Binding="{Binding StatusText}" />
-                </DataGrid.Columns>
-            </DataGrid>
+                        </TableViewColumn.CellTemplate>
+                    </TableViewColumn>
+                    <TableViewColumn Header="Статус" Width="180" Binding="{Binding StatusText}" />
+                </TableView.Columns>
+            </TableView>
         </Grid>
 
         <GridSplitter Grid.Row="2" Height="5" HorizontalAlignment="Stretch" Background="Transparent" />
@@ -210,7 +201,7 @@
                     <DockPanel Grid.Row="0" LastChildFill="True">
                         <TextBlock DockPanel.Dock="Right"
                                    Margin="10,0,0,0"
-                                   Foreground="{StaticResource TextMutedBrush}"
+                                   Foreground="{DynamicResource TextMutedBrush}"
                                    Text="{Binding Playback.PlaybackPositionText}" />
                         <TextBlock Text="{Binding Playback.EditorTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                     </DockPanel>
@@ -238,13 +229,13 @@
                                 VerticalAlignment="Center"
                                 Maximum="1"
                                 Minimum="0"
-                                Value="{Binding Playback.PlaybackVolume}" />
-                        <TextBlock Margin="6,0,0,0" Foreground="{StaticResource TextMutedBrush}" Text="громкость" />
+                                Value="{Binding Playback.PlaybackVolume, Mode=TwoWay}" />
+                        <TextBlock Margin="6,0,0,0" Foreground="{DynamicResource TextMutedBrush}" Text="громкость" />
                     </StackPanel>
 
                     <TextBlock Grid.Row="3"
                                Margin="0,8,0,0"
-                               Foreground="{StaticResource TextMutedBrush}"
+                               Foreground="{DynamicResource TextMutedBrush}"
                                Text="ЛКМ — поставить курсор · протяжка — выделить диапазон · тянуть за края/внутри — изменить границы · двойной клик — выделить всё" />
                 </Grid>
             </TabItem>
@@ -253,8 +244,8 @@
                          Margin="6"
                          Background="Transparent"
                          BorderThickness="0"
-                         Foreground="{StaticResource TextMutedBrush}"
-                         FontFamily="Consolas"
+                         Foreground="{DynamicResource TextMutedBrush}"
+                         FontFamily="Cascadia Mono, Consolas, DejaVu Sans Mono, monospace"
                          FontSize="12"
                          ItemsSource="{Binding Log.Entries}" />
             </TabItem>

@@ -1,272 +1,317 @@
+using Avalonia.Threading;
 using GoldsrcSoundConverter.Core.Audio;
 using GoldsrcSoundConverter.Core.Files;
-using NAudio.Wave;
-using NAudio.Wave.SampleProviders;
+using SoundFlow.Abstracts;
+using SoundFlow.Abstracts.Devices;
+using SoundFlow.Backends.MiniAudio;
+using SoundFlow.Components;
+using SoundFlow.Enums;
+using SoundFlow.Providers;
+using SoundFlow.Structs;
 
 namespace GoldsrcSoundConverter.App.Infrastructure.Audio;
 
 public sealed class AudioPreviewService : IAudioPreview
 {
-  private WaveOut? _output;
-  private AudioFileReader? _reader;
-  private RangeSampleProvider? _range;
+  private readonly object _gate = new();
+
+  private MiniAudioEngine? _engine;
+  private AudioPlaybackDevice? _device;
+  private Stream? _stream;
+  private StreamDataProvider? _source;
+  private RangeLimitedDataProvider? _range;
+  private SoundPlayer? _player;
   private string? _path;
+
   private TimeSpan _position;
-  private TimeSpan _playStart;
   private TimeSpan? _rangeStart;
   private TimeSpan? _rangeEnd;
-  private PendingStart? _pending;
+  private double _volume = 1;
+  private bool _disposed;
 
   public event EventHandler? PlaybackStopped;
 
-  public string? CurrentPath => _path;
+  public bool HasTrack => _player is not null;
 
-  public bool IsPlaying => _output?.PlaybackState == PlaybackState.Playing;
+  public bool IsPlaying => _player?.State == PlaybackState.Playing;
 
-  public bool HasTrack => _reader is not null;
-
-  public TimeSpan TotalTime => _reader?.TotalTime ?? TimeSpan.Zero;
+  public TimeSpan TotalTime
+  {
+    get
+    {
+      var duration = _player?.Duration ?? 0;
+      return duration > 0 ? TimeSpan.FromSeconds(duration) : TimeSpan.Zero;
+    }
+  }
 
   public TimeSpan Position
   {
     get
     {
-      if (_reader is null)
+      if (_player is not null && _player.State == PlaybackState.Playing)
       {
-        return TimeSpan.Zero;
-      }
-
-      if (_output?.PlaybackState == PlaybackState.Playing)
-      {
-        // AudioFileReader.Position is the read-ahead position: subtract the age of the audio
-        // still queued on the device to report what is actually audible.
-        var live = _reader.CurrentTime - _output.CurrentLatency;
-        if (live < _playStart)
-        {
-          live = _playStart;
-        }
-
-        _position = Clamp(live);
+        _position = Clamp(TimeSpan.FromSeconds(_player.Time));
       }
 
       return _position;
     }
     set
     {
-      if (_reader is null)
+      var target = Clamp(value);
+      _position = target;
+
+      if (_player is null || _range is null)
       {
         return;
       }
 
-      var target = Clamp(value);
-      var wasPlaying = IsPlaying;
-      var keepsRange = _rangeStart is TimeSpan activeStart
-        && _rangeEnd is TimeSpan activeEnd
-        && target >= activeStart
-        && target < activeEnd;
+      if (_rangeStart is { } start
+        && _rangeEnd is { } end
+        && target >= start
+        && target < end)
+      {
+        _rangeStart = target;
+        _range.SetLimit(end - target);
+      }
+      else
+      {
+        _rangeStart = null;
+        _rangeEnd = null;
+        _range.ClearLimit();
+      }
 
-      _position = target;
-      RequestStart(target, keepsRange ? _rangeEnd : null, autoPlay: wasPlaying);
+      _player.Seek(target);
     }
   }
 
   public double Volume
   {
-    get => _reader?.Volume ?? 1.0;
+    get => _volume;
     set
     {
-      if (_reader is not null)
+      _volume = Math.Clamp(value, 0, 1);
+      if (_player is not null)
       {
-        _reader.Volume = (float)Math.Clamp(value, 0, 1);
+        _player.Volume = (float)_volume;
       }
     }
   }
 
   public void Load(string path)
   {
-    if (PathSemantics.AreEqual(_path, path) && _reader is not null)
+    lock (_gate)
     {
-      return;
+      ThrowIfDisposed();
+
+      if (PathSemantics.AreEqual(_path, path) && _player is not null)
+      {
+        return;
+      }
+
+      UnloadCore();
+      EnsureEngine();
+
+      _stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+      _source = new StreamDataProvider(_engine!, _stream);
+
+      var channels = Math.Max(1, _source.FormatInfo?.ChannelCount ?? 2);
+      var format = new AudioFormat
+      {
+        Format = _source.SampleFormat,
+        Channels = channels,
+        Layout = AudioFormat.GetLayoutFromChannels(channels),
+        SampleRate = _source.SampleRate,
+      };
+
+      _range = new RangeLimitedDataProvider(_source);
+      _player = new SoundPlayer(_engine!, format, _range)
+      {
+        Volume = (float)_volume,
+      };
+      _player.PlaybackEnded += OnPlaybackEnded;
+
+      var device = _device!;
+      device.MasterMixer.AddComponent(_player);
+      device.Start();
+
+      _path = path;
+      _position = TimeSpan.Zero;
+      _rangeStart = null;
+      _rangeEnd = null;
     }
-
-    Unload();
-
-    _reader = new AudioFileReader(path);
-    _range = new RangeSampleProvider(_reader);
-    _output = new WaveOut
-    {
-      BufferMilliseconds = 100,
-      NumberOfBuffers = 3,
-    };
-    _output.Init(new SampleToWaveProvider(_range));
-    _output.PlaybackStopped += (_, _) => OnPlaybackStopped();
-    _path = path;
   }
 
   public void Play()
   {
-    if (_output is null || _reader is null)
+    lock (_gate)
     {
-      return;
-    }
+      if (_player is null)
+      {
+        return;
+      }
 
-    if (_output.PlaybackState == PlaybackState.Paused)
-    {
-      // Resuming keeps the queued audio; drop the range limit so playback continues to the end.
-      _rangeStart = null;
-      _rangeEnd = null;
-      _range!.ClearLimit();
-      // The latency timestamps are stale after a pause; keep the playhead at the paused position
-      // until the device buffers are refilled.
-      _playStart = _position;
-      _output.Play();
-      return;
-    }
+      if (TotalTime > TimeSpan.Zero && _position >= TotalTime - TimeSpan.FromMilliseconds(20))
+      {
+        _position = TimeSpan.Zero;
+        _rangeStart = null;
+        _rangeEnd = null;
+        _range?.ClearLimit();
+        _player.Seek(TimeSpan.Zero);
+      }
 
-    var start = _position;
-    if (TotalTime > TimeSpan.Zero && start >= TotalTime - TimeSpan.FromMilliseconds(50))
-    {
-      start = TimeSpan.Zero;
+      _player.Play();
     }
-
-    RequestStart(start, null, autoPlay: true);
   }
 
   public void PlayRange(TimeSpan start, TimeSpan end)
   {
-    if (_output is null || _reader is null)
+    lock (_gate)
     {
-      return;
-    }
+      if (_player is null || _range is null)
+      {
+        return;
+      }
 
-    var from = Clamp(start);
-    var to = Clamp(end);
-    if (to <= from)
-    {
-      return;
-    }
+      var from = Clamp(start);
+      var to = Clamp(end);
+      if (to <= from)
+      {
+        return;
+      }
 
-    _position = from;
-    RequestStart(from, to, autoPlay: true);
+      _rangeStart = from;
+      _rangeEnd = to;
+      _range.SetLimit(to - from);
+      _position = from;
+      _player.Seek(from);
+      _player.Play();
+    }
   }
 
   public void Pause()
   {
-    // Freeze the audible position before the device is paused.
-    _ = Position;
-    _output?.Pause();
+    lock (_gate)
+    {
+      if (_player is null)
+      {
+        return;
+      }
+
+      _position = Clamp(TimeSpan.FromSeconds(_player.Time));
+      _player.Pause();
+    }
   }
 
   public void Stop()
   {
-    if (_output is null)
+    lock (_gate)
     {
-      return;
-    }
+      if (_player is null)
+      {
+        return;
+      }
 
-    _pending = null;
-    _output.Stop();
-    _rangeStart = null;
-    _rangeEnd = null;
-    _range?.ClearLimit();
-    if (_reader is not null)
-    {
-      _reader.CurrentTime = TimeSpan.Zero;
+      _player.Stop();
+      _range?.ClearLimit();
+      _rangeStart = null;
+      _rangeEnd = null;
+      _position = TimeSpan.Zero;
     }
-
-    _playStart = TimeSpan.Zero;
-    _position = TimeSpan.Zero;
   }
 
   public void Unload()
   {
-    _pending = null;
-    if (_output is not null)
+    lock (_gate)
     {
-      _output.Stop();
-      _output.Dispose();
-      _output = null;
+      UnloadCore();
     }
-
-    _reader?.Dispose();
-    _reader = null;
-    _range = null;
-    _rangeStart = null;
-    _rangeEnd = null;
-    _playStart = TimeSpan.Zero;
-    _position = TimeSpan.Zero;
-    _path = null;
   }
 
   public void Dispose()
   {
-    Unload();
+    lock (_gate)
+    {
+      if (_disposed)
+      {
+        return;
+      }
+
+      UnloadCore();
+      _device?.Dispose();
+      _engine?.Dispose();
+      _device = null;
+      _engine = null;
+      _disposed = true;
+    }
   }
 
-  private void RequestStart(TimeSpan start, TimeSpan? end, bool autoPlay)
+  private void EnsureEngine()
   {
-    if (_output is null || _reader is null)
+    if (_engine is not null)
     {
       return;
     }
 
-    if (_output.PlaybackState == PlaybackState.Stopped)
-    {
-      ApplyStart(start, end, autoPlay);
-      return;
-    }
-
-    // WaveOut buffers must be flushed before the reader is reconfigured, otherwise stale
-    // audio from the previous position leaks into the new playback. Stopping is asynchronous:
-    // wait for PlaybackStopped (raised by the exiting playback thread) and start there.
-    _pending = new PendingStart(start, end, autoPlay);
-    _output.Stop();
+    _engine = new MiniAudioEngine();
+    _engine.UpdateAudioDevicesInfo();
+    _device = _engine.InitializePlaybackDevice(null, AudioFormat.Dvd);
   }
 
-  private void ApplyStart(TimeSpan start, TimeSpan? end, bool autoPlay)
+  private void UnloadCore()
   {
-    if (_output is null || _reader is null)
+    if (_player is not null)
     {
-      return;
+      _player.PlaybackEnded -= OnPlaybackEnded;
+      _device?.MasterMixer.RemoveComponent(_player);
+      _player.Dispose();
+      _player = null;
     }
 
-    var from = Clamp(start);
-    _reader.CurrentTime = from;
-    _playStart = from;
-    _position = from;
+    _range?.Dispose();
+    _range = null;
+    _source = null;
 
-    if (end is TimeSpan rangeEnd && rangeEnd > from)
+    _stream?.Dispose();
+    _stream = null;
+
+    _path = null;
+    _position = TimeSpan.Zero;
+    _rangeStart = null;
+    _rangeEnd = null;
+  }
+
+  private void OnPlaybackEnded(object? sender, EventArgs e)
+  {
+    TimeSpan end;
+    lock (_gate)
     {
-      _rangeStart = from;
-      _rangeEnd = Clamp(rangeEnd);
-      _range!.SetLimit(_rangeEnd.Value - from);
-    }
-    else
-    {
+      end = _rangeEnd ?? TotalTime;
+      _range?.ClearLimit();
       _rangeStart = null;
       _rangeEnd = null;
-      _range!.ClearLimit();
+      _position = end;
     }
 
-    if (autoPlay)
-    {
-      _output.Play();
-    }
+    RaisePlaybackStopped();
   }
 
-  private void OnPlaybackStopped()
+  private void RaisePlaybackStopped()
   {
-    if (_pending is PendingStart pending)
+    try
     {
-      _pending = null;
-      ApplyStart(pending.Start, pending.End, pending.AutoPlay);
+      if (Dispatcher.UIThread.CheckAccess())
+      {
+        PlaybackStopped?.Invoke(this, EventArgs.Empty);
+      }
+      else
+      {
+        Dispatcher.UIThread.Post(() => PlaybackStopped?.Invoke(this, EventArgs.Empty));
+      }
     }
-    else if (_reader is not null)
+    catch (InvalidOperationException)
     {
-      _position = Clamp(_reader.CurrentTime);
+      PlaybackStopped?.Invoke(this, EventArgs.Empty);
     }
-
-    PlaybackStopped?.Invoke(this, EventArgs.Empty);
   }
 
   private TimeSpan Clamp(TimeSpan value)
@@ -280,5 +325,8 @@ public sealed class AudioPreviewService : IAudioPreview
     return total > TimeSpan.Zero && value > total ? total : value;
   }
 
-  private readonly record struct PendingStart(TimeSpan Start, TimeSpan? End, bool AutoPlay);
+  private void ThrowIfDisposed()
+  {
+    ObjectDisposedException.ThrowIf(_disposed, this);
+  }
 }

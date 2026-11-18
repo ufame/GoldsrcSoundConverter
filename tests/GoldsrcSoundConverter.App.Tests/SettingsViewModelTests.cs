@@ -109,13 +109,13 @@ public sealed class SettingsViewModelTests : IDisposable
   }
 
   [Fact]
-  public void BrowseOutputDirectoryUsesPicker()
+  public async Task BrowseOutputDirectoryUsesPicker()
   {
     _settings.Settings.OutputDirectory = _temp.Path;
     var ctx = CreateViewModel();
     _filePicker.FolderToPick = Path.Combine(_temp.Path, "picked");
 
-    ctx.ViewModel.BrowseOutputDirectoryCommand.Execute(null);
+    await ctx.ViewModel.BrowseOutputDirectoryCommand.ExecuteAsync(null);
 
     Assert.Equal(Path.Combine(_temp.Path, "picked"), ctx.ViewModel.OutputDirectory);
   }

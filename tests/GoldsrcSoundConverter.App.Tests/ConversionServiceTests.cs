@@ -43,8 +43,8 @@ public sealed class ConversionServiceTests : IDisposable
     var outcome = Assert.Single(result.Outcomes);
     Assert.True(outcome.Success, outcome.Error);
     Assert.Equal(Path.Combine(_temp.Path, "clip.wav"), outcome.OutputPath);
-    Assert.Equal(Path.Combine(_install.Path, "ffmpeg.exe"), result.FfmpegPath);
-    Assert.Equal(Path.Combine(_install.Path, "ffprobe.exe"), result.FfprobePath);
+    Assert.Equal(Path.Combine(_install.Path, FfmpegBootstrapper.FfmpegFileName), result.FfmpegPath);
+    Assert.Equal(Path.Combine(_install.Path, FfmpegBootstrapper.FfprobeFileName), result.FfprobePath);
     Assert.Contains(runner.Calls, call => !call.IsProbe);
   }
 
@@ -131,8 +131,8 @@ public sealed class ConversionServiceTests : IDisposable
   {
     if (installBinaries)
     {
-      File.WriteAllText(Path.Combine(_install.Path, "ffmpeg.exe"), string.Empty);
-      File.WriteAllText(Path.Combine(_install.Path, "ffprobe.exe"), string.Empty);
+      File.WriteAllText(Path.Combine(_install.Path, FfmpegBootstrapper.FfmpegFileName), string.Empty);
+      File.WriteAllText(Path.Combine(_install.Path, FfmpegBootstrapper.FfprobeFileName), string.Empty);
     }
 
     return new ConversionService(runner, new FfmpegBootstrapper(_install.Path));

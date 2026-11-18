@@ -16,21 +16,21 @@ public sealed class FakeFilePicker : IFilePicker
 
   public List<string> FolderTitles { get; } = new();
 
-  public IReadOnlyList<string> PickFiles()
+  public Task<IReadOnlyList<string>> PickFilesAsync()
   {
     PickFilesCount++;
-    return FilesToPick;
+    return Task.FromResult(FilesToPick);
   }
 
-  public string? PickFile(string title, string filter)
+  public Task<string?> PickFileAsync(string title, string patterns)
   {
-    return FileToPick;
+    return Task.FromResult(FileToPick);
   }
 
-  public string? PickFolder(string title = "Выберите папку", string? initialDirectory = null)
+  public Task<string?> PickFolderAsync(string title = "Выберите папку", string? initialDirectory = null)
   {
     PickFolderCount++;
     FolderTitles.Add(title);
-    return FolderToPick;
+    return Task.FromResult(FolderToPick);
   }
 }

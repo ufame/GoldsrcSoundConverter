@@ -9,8 +9,13 @@ public static class AudioFileTypes
     ".mp4", ".mkv", ".mov", ".avi", ".webm",
   };
 
-  public const string FileDialogFilter =
-    "Аудио и видео|*.wav;*.wave;*.mp3;*.ogg;*.oga;*.opus;*.flac;*.m4a;*.aac;*.wma;*.aif;*.aiff;*.mka;*.mp2;*.mpa;*.ac3;*.wv;*.ape;*.mp4;*.mkv;*.mov;*.avi;*.webm|Все файлы|*.*";
+  /// <summary>
+  /// Glob patterns for native file pickers. Sorted for a stable dialog filter.
+  /// </summary>
+  public static IReadOnlyList<string> Patterns { get; } = SupportedExtensions
+    .OrderBy(extension => extension, StringComparer.Ordinal)
+    .Select(extension => "*" + extension)
+    .ToArray();
 
   public static bool IsSupported(string path)
   {
