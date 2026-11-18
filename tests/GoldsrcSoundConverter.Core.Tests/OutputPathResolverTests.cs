@@ -61,6 +61,21 @@ public sealed class OutputPathResolverTests : IDisposable
     Assert.Null(OutputPathResolver.Resolve(source, null, options));
   }
 
+  [SkippableFact]
+  public void CaseDifferentSourceAndTargetAreSeparateFilesOnLinux()
+  {
+    Skip.IfNot(PathSemantics.IsCaseSensitive, "Windows paths are case-insensitive.");
+
+    var source = CreateFile("Sound.wav");
+    var existing = Path.Combine(_temp.Path, "sound.wav");
+    File.WriteAllText(existing, "x");
+    var options = Options with { CollisionPolicy = CollisionPolicy.Overwrite };
+
+    var result = OutputPathResolver.Resolve(source, null, options);
+
+    Assert.Equal(existing, result);
+  }
+
   [Fact]
   public void OverwritePolicyReturnsTarget()
   {

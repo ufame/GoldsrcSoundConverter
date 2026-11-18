@@ -54,6 +54,16 @@ public sealed class SettingsStoreTests : IDisposable
   }
 
   [Fact]
+  public void SaveTwiceReplacesExistingFile()
+  {
+    var store = new SettingsStore(SettingsPath);
+    store.Save(new AppSettings { SampleRate = 22050 });
+    store.Save(new AppSettings { SampleRate = 44100 });
+
+    Assert.Equal(44100, new SettingsStore(SettingsPath).Load().SampleRate);
+  }
+
+  [Fact]
   public void MalformedJsonIsBackedUpAndDefaultsReturned()
   {
     File.WriteAllText(SettingsPath, "{ this is not json");

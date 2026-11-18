@@ -9,7 +9,7 @@ public static class InputFileDiscoverer
     Action<string, Exception>? onError = null)
   {
     var results = new List<InputFileCandidate>();
-    var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    var seen = new HashSet<string>(PathSemantics.Comparer);
 
     foreach (var path in paths)
     {

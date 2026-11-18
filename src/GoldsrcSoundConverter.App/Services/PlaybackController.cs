@@ -1,6 +1,7 @@
 using System.Windows.Threading;
 using GoldsrcSoundConverter.Core.Audio;
 using GoldsrcSoundConverter.Core.Ffmpeg;
+using GoldsrcSoundConverter.Core.Files;
 using GoldsrcSoundConverter.Core.Models;
 
 namespace GoldsrcSoundConverter.App.Services;
@@ -99,7 +100,7 @@ public sealed class PlaybackController : IPlaybackController
 
   public void Seek(string sourcePath, double seconds)
   {
-    if (_preview.HasTrack && string.Equals(_preparedSource, sourcePath, StringComparison.OrdinalIgnoreCase))
+    if (_preview.HasTrack && PathSemantics.AreEqual(_preparedSource, sourcePath))
     {
       _requestedPositionSeconds = null;
       _preview.Position = TimeSpan.FromSeconds(seconds);

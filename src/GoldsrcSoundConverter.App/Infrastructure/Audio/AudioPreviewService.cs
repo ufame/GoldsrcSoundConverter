@@ -1,4 +1,5 @@
 using GoldsrcSoundConverter.Core.Audio;
+using GoldsrcSoundConverter.Core.Files;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 
@@ -83,7 +84,7 @@ public sealed class AudioPreviewService : IAudioPreview
 
   public void Load(string path)
   {
-    if (string.Equals(_path, path, StringComparison.OrdinalIgnoreCase) && _reader is not null)
+    if (PathSemantics.AreEqual(_path, path) && _reader is not null)
     {
       return;
     }

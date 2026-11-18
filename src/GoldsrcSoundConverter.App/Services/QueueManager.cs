@@ -33,7 +33,7 @@ public sealed class QueueManager : IQueueManager
 
     foreach (var candidate in candidates)
     {
-      if (Items.Any(i => string.Equals(i.SourcePath, candidate.FilePath, StringComparison.OrdinalIgnoreCase)))
+      if (Items.Any(i => PathSemantics.AreEqual(i.SourcePath, candidate.FilePath)))
       {
         continue;
       }

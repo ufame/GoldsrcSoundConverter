@@ -5,6 +5,26 @@ on:
   pull_request:
 
 jobs:
+  core-linux:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Restore
+        run: dotnet restore tests/GoldsrcSoundConverter.Core.Tests/GoldsrcSoundConverter.Core.Tests.csproj
+
+      - name: Build
+        run: dotnet build tests/GoldsrcSoundConverter.Core.Tests/GoldsrcSoundConverter.Core.Tests.csproj --no-restore --configuration Release --nologo
+
+      - name: Test
+        run: dotnet test tests/GoldsrcSoundConverter.Core.Tests/GoldsrcSoundConverter.Core.Tests.csproj --no-build --configuration Release --nologo --filter "Category!=Integration"
+
   build:
     runs-on: windows-latest
 
