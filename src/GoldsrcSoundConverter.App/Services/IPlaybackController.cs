@@ -32,6 +32,8 @@ public interface IPlaybackController : IDisposable
 
   void PlaySelection(double startSeconds, double endSeconds);
 
+  void Seek(string sourcePath, double seconds);
+
   void Pause();
 
   void Stop();

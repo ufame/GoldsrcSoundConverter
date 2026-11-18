@@ -204,6 +204,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" MinHeight="70" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
                     <DockPanel Grid.Row="0" LastChildFill="True">
@@ -218,6 +219,7 @@
                                               Margin="0,8,0,8"
                                               DurationSeconds="{Binding Queue.SelectedItem.DurationSeconds}"
                                               PositionSeconds="{Binding Playback.PlaybackPositionSeconds}"
+                                              SeekCommand="{Binding Playback.SeekCommand}"
                                               SelectionEndSeconds="{Binding Queue.SelectedItem.TrimEndSeconds, Mode=TwoWay}"
                                               SelectionStartSeconds="{Binding Queue.SelectedItem.TrimStartSeconds, Mode=TwoWay}"
                                               Waveform="{Binding Queue.SelectedItem.Waveform}" />
@@ -239,6 +241,11 @@
                                 Value="{Binding Playback.PlaybackVolume}" />
                         <TextBlock Margin="6,0,0,0" Foreground="{StaticResource TextMutedBrush}" Text="громкость" />
                     </StackPanel>
+
+                    <TextBlock Grid.Row="3"
+                               Margin="0,8,0,0"
+                               Foreground="{StaticResource TextMutedBrush}"
+                               Text="ЛКМ — поставить курсор · протяжка — выделить диапазон · тянуть за края/внутри — изменить границы · двойной клик — выделить всё" />
                 </Grid>
             </TabItem>
             <TabItem Header="Журнал">

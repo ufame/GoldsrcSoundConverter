@@ -1,5 +1,6 @@
 ﻿using GoldsrcSoundConverter.App.Services;
 using GoldsrcSoundConverter.App.ViewModels;
+using GoldsrcSoundConverter.Core.Models;
 using GoldsrcSoundConverter.Tests.Fakes;
 using Xunit;
 
@@ -110,6 +111,27 @@ public sealed class PlaybackViewModelTests : IDisposable
     vm.ResetTrimCommand.Execute(null);
 
     Assert.NotNull(status);
+  }
+
+  [Fact]
+  public void SeekCommandMovesCursorAndClampsToDuration()
+  {
+    var (vm, queue) = CreateViewModel();
+    queue.AddPaths(new[] { CreateFile("sound.wav") });
+    var item = queue.Items[0];
+    item.Info = new AudioInfo(
+      item.SourcePath, "wav", "pcm_s16le", TimeSpan.FromSeconds(20), 44100, 2, 1411200, 1000);
+    queue.SelectedItem = item;
+
+    vm.SeekCommand.Execute(5.5);
+
+    var seek = Assert.Single(_playback.Seeks);
+    Assert.Equal(5.5, seek.Seconds, 3);
+    Assert.Equal(5.5, vm.PlaybackPositionSeconds, 3);
+
+    vm.SeekCommand.Execute(99);
+
+    Assert.Equal(20, _playback.Seeks[1].Seconds, 3);
   }
 
   [Fact]

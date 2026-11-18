@@ -11,8 +11,8 @@ public sealed class PlaybackController : IPlaybackController
   private readonly IConversionService _conversionService;
   private readonly DispatcherTimer _timer;
 
-  private bool _playSelection;
-  private double? _stopAtSeconds;
+  private string? _preparedSource;
+  private double? _requestedPositionSeconds;
 
   public PlaybackController(IAudioPreview preview, IConversionService conversionService)
   {
@@ -31,7 +31,7 @@ public sealed class PlaybackController : IPlaybackController
 
   public bool IsPlaying => _preview.IsPlaying;
 
-  public double PositionSeconds => _preview.Position.TotalSeconds;
+  public double PositionSeconds => _requestedPositionSeconds ?? _preview.Position.TotalSeconds;
 
   public double TotalSeconds => _preview.TotalTime.TotalSeconds;
 
@@ -60,6 +60,8 @@ public sealed class PlaybackController : IPlaybackController
       .ConfigureAwait(true);
 
     _preview.Load(playable);
+    _preparedSource = sourcePath;
+    ApplyRequestedPosition();
   }
 
   public async Task PrepareResultAsync(
@@ -78,22 +80,37 @@ public sealed class PlaybackController : IPlaybackController
       throw new InvalidOperationException(outcome.Error ?? "Не удалось создать результат.");
     }
 
+    _requestedPositionSeconds = null;
+    _preparedSource = null;
     _preview.Load(outcome.OutputPath);
   }
 
   public void Play()
   {
-    _playSelection = false;
-    _stopAtSeconds = null;
+    _requestedPositionSeconds = null;
     _preview.Play();
   }
 
   public void PlaySelection(double startSeconds, double endSeconds)
   {
-    _preview.Position = TimeSpan.FromSeconds(startSeconds);
-    _playSelection = true;
-    _stopAtSeconds = endSeconds;
-    _preview.Play();
+    _requestedPositionSeconds = null;
+    _preview.PlayRange(TimeSpan.FromSeconds(startSeconds), TimeSpan.FromSeconds(endSeconds));
+  }
+
+  public void Seek(string sourcePath, double seconds)
+  {
+    if (_preview.HasTrack && string.Equals(_preparedSource, sourcePath, StringComparison.OrdinalIgnoreCase))
+    {
+      _requestedPositionSeconds = null;
+      _preview.Position = TimeSpan.FromSeconds(seconds);
+    }
+    else
+    {
+      // The requested track is not loaded yet; remember the position until it is prepared.
+      _requestedPositionSeconds = seconds;
+    }
+
+    RaisePositionChanged();
   }
 
   public void Pause()
@@ -103,9 +120,8 @@ public sealed class PlaybackController : IPlaybackController
 
   public void Stop()
   {
+    _requestedPositionSeconds = null;
     _preview.Stop();
-    _playSelection = false;
-    _stopAtSeconds = null;
     RaisePositionChanged();
   }
 
@@ -115,23 +131,23 @@ public sealed class PlaybackController : IPlaybackController
     _preview.Dispose();
   }
 
-  private void OnTick()
+  private void ApplyRequestedPosition()
   {
-    if (!_preview.HasTrack)
+    if (_requestedPositionSeconds is not double seconds || !_preview.HasTrack)
     {
       return;
     }
 
-    if (_playSelection
-      && _stopAtSeconds is double stopAt
-      && _preview.Position.TotalSeconds >= stopAt)
-    {
-      _preview.Pause();
-      _playSelection = false;
-      _stopAtSeconds = null;
-    }
+    _requestedPositionSeconds = null;
+    _preview.Position = TimeSpan.FromSeconds(seconds);
+  }
 
-    RaisePositionChanged();
+  private void OnTick()
+  {
+    if (_preview.HasTrack)
+    {
+      RaisePositionChanged();
+    }
   }
 
   private void RaisePositionChanged()

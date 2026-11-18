@@ -9,6 +9,8 @@ namespace GoldsrcSoundConverter.App.Controls;
 public sealed class WaveformControl : FrameworkElement
 {
   private const double HandleHitRadius = 8;
+  private const double DragThresholdPixels = 3;
+  private const double MinSelectionSeconds = 0.005;
 
   private static readonly Brush BackgroundBrush = CreateFrozen(Color.FromRgb(0x10, 0x12, 0x15));
   private static readonly Brush WaveBrush = CreateFrozen(Color.FromRgb(0x4F, 0xC3, 0xF7));
@@ -22,6 +24,7 @@ public sealed class WaveformControl : FrameworkElement
   private enum DragMode
   {
     None,
+    PendingSelect,
     Start,
     End,
     Move,
@@ -29,8 +32,12 @@ public sealed class WaveformControl : FrameworkElement
   }
 
   private DragMode _dragMode;
+  private bool _dragMoved;
   private double _dragOffset;
   private double _anchorTime;
+  private Point _pressPoint;
+  private double _pressSelectionStart;
+  private double _pressSelectionEnd;
 
   public static readonly DependencyProperty WaveformProperty = DependencyProperty.Register(
     nameof(Waveform),
@@ -66,6 +73,12 @@ public sealed class WaveformControl : FrameworkElement
     typeof(WaveformControl),
     new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
 
+  public static readonly DependencyProperty SeekCommandProperty = DependencyProperty.Register(
+    nameof(SeekCommand),
+    typeof(ICommand),
+    typeof(WaveformControl),
+    new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.None));
+
   public WaveformData? Waveform
   {
     get => (WaveformData?)GetValue(WaveformProperty);
@@ -94,6 +107,12 @@ public sealed class WaveformControl : FrameworkElement
   {
     get => (double)GetValue(PositionSecondsProperty);
     set => SetValue(PositionSecondsProperty, value);
+  }
+
+  public ICommand? SeekCommand
+  {
+    get => (ICommand?)GetValue(SeekCommandProperty);
+    set => SetValue(SeekCommandProperty, value);
   }
 
   private double EffectiveDuration => DurationSeconds > 0
@@ -136,16 +155,25 @@ public sealed class WaveformControl : FrameworkElement
       return;
     }
 
-    var x = e.GetPosition(this).X;
+    var position = e.GetPosition(this);
+    var x = position.X;
     var time = TimeAt(x, duration);
 
     if (e.ClickCount == 2)
     {
+      _dragMode = DragMode.None;
+      _dragMoved = false;
       SelectionStartSeconds = 0;
       SelectionEndSeconds = duration;
       InvalidateVisual();
+      e.Handled = true;
       return;
     }
+
+    _pressPoint = position;
+    _pressSelectionStart = SelectionStartSeconds;
+    _pressSelectionEnd = SelectionEndSeconds;
+    _dragMoved = false;
 
     var startX = TimeToX(SelectionStartSeconds, duration);
     var endX = TimeToX(SelectionEndSeconds, duration);
@@ -166,10 +194,8 @@ public sealed class WaveformControl : FrameworkElement
     }
     else
     {
-      _dragMode = DragMode.Select;
+      _dragMode = DragMode.PendingSelect;
       _anchorTime = time;
-      SelectionStartSeconds = time;
-      SelectionEndSeconds = time;
     }
 
     CaptureMouse();
@@ -181,20 +207,50 @@ public sealed class WaveformControl : FrameworkElement
     base.OnMouseMove(e);
 
     var duration = EffectiveDuration;
-    if (!IsMouseCaptured || duration <= 0)
+    if (duration <= 0)
     {
       return;
     }
 
-    var time = TimeAt(e.GetPosition(this).X, duration);
+    var position = e.GetPosition(this);
+    if (!IsMouseCaptured)
+    {
+      UpdateCursor(position, duration);
+      return;
+    }
+
+    if (_dragMode == DragMode.None)
+    {
+      return;
+    }
+
+    if (!_dragMoved)
+    {
+      if (Math.Abs(position.X - _pressPoint.X) < DragThresholdPixels)
+      {
+        return;
+      }
+
+      _dragMoved = true;
+      if (_dragMode == DragMode.PendingSelect)
+      {
+        _dragMode = DragMode.Select;
+        _anchorTime = TimeAt(_pressPoint.X, duration);
+      }
+    }
+
+    var time = TimeAt(position.X, duration);
 
     switch (_dragMode)
     {
       case DragMode.Start:
-        SelectionStartSeconds = Math.Min(time, SelectionEndSeconds);
+        SelectionStartSeconds = Math.Clamp(time, 0, Math.Max(0, SelectionEndSeconds - MinSelectionSeconds));
         break;
       case DragMode.End:
-        SelectionEndSeconds = Math.Max(time, SelectionStartSeconds);
+        SelectionEndSeconds = Math.Clamp(
+          time,
+          Math.Min(duration, SelectionStartSeconds + MinSelectionSeconds),
+          duration);
         break;
       case DragMode.Move:
       {
@@ -225,9 +281,69 @@ public sealed class WaveformControl : FrameworkElement
   protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
   {
     base.OnMouseLeftButtonUp(e);
+
+    var mode = _dragMode;
     _dragMode = DragMode.None;
     ReleaseMouseCapture();
+
+    if (mode == DragMode.None)
+    {
+      return;
+    }
+
+    if (!_dragMoved)
+    {
+      // A plain click only moves the cursor; the trim range stays untouched.
+      SeekTo(TimeAt(e.GetPosition(this).X, EffectiveDuration));
+    }
+    else if (mode == DragMode.Select
+      && SelectionEndSeconds - SelectionStartSeconds < MinSelectionSeconds)
+    {
+      // A micro-drag must not leave an invalid (zero-length) trim range.
+      SelectionStartSeconds = _pressSelectionStart;
+      SelectionEndSeconds = _pressSelectionEnd;
+    }
+
     InvalidateVisual();
+  }
+
+  protected override void OnMouseLeave(MouseEventArgs e)
+  {
+    base.OnMouseLeave(e);
+
+    if (!IsMouseCaptured)
+    {
+      Cursor = Cursors.Arrow;
+    }
+  }
+
+  private void SeekTo(double seconds)
+  {
+    if (SeekCommand is { } command && command.CanExecute(seconds))
+    {
+      command.Execute(seconds);
+    }
+  }
+
+  private void UpdateCursor(Point position, double duration)
+  {
+    var x = position.X;
+    var startX = TimeToX(SelectionStartSeconds, duration);
+    var endX = TimeToX(SelectionEndSeconds, duration);
+    var hasSelection = SelectionEndSeconds - SelectionStartSeconds > 0.0005;
+
+    if (Math.Abs(x - startX) <= HandleHitRadius || Math.Abs(x - endX) <= HandleHitRadius)
+    {
+      Cursor = Cursors.SizeWE;
+    }
+    else if (hasSelection && x > Math.Min(startX, endX) && x < Math.Max(startX, endX))
+    {
+      Cursor = Cursors.SizeAll;
+    }
+    else
+    {
+      Cursor = Cursors.Cross;
+    }
   }
 
   private void DrawWaveform(DrawingContext drawingContext, double width, double height)
@@ -280,12 +396,21 @@ public sealed class WaveformControl : FrameworkElement
     if (startX > 0.5)
     {
       drawingContext.DrawLine(borderPen, new Point(startX, 1), new Point(startX, height - 1));
+      DrawGrip(drawingContext, startX, height);
     }
 
     if (endX < width - 0.5)
     {
       drawingContext.DrawLine(borderPen, new Point(endX, 1), new Point(endX, height - 1));
+      DrawGrip(drawingContext, endX, height);
     }
+  }
+
+  private static void DrawGrip(DrawingContext drawingContext, double x, double height)
+  {
+    const double size = 6;
+    drawingContext.DrawRectangle(SelectionBorderBrush, null, new Rect(x - size / 2, 1, size, size));
+    drawingContext.DrawRectangle(SelectionBorderBrush, null, new Rect(x - size / 2, height - 1 - size, size, size));
   }
 
   private void DrawPlayhead(DrawingContext drawingContext, double width, double height, double duration)

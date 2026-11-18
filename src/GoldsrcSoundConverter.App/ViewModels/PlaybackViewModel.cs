@@ -108,6 +108,24 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
   }
 
   [RelayCommand(CanExecute = nameof(HasSelection))]
+  private void Seek(double seconds)
+  {
+    if (_queue.SelectedItem is not { } item)
+    {
+      return;
+    }
+
+    var duration = item.DurationSeconds;
+    if (duration > 0)
+    {
+      seconds = Math.Clamp(seconds, 0, duration);
+    }
+
+    _playback.Seek(item, seconds);
+    RefreshPosition();
+  }
+
+  [RelayCommand(CanExecute = nameof(HasSelection))]
   private void SetTrimStart()
   {
     if (_queue.SelectedItem is { } item)
@@ -152,9 +170,17 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
 
   private void OnPlaybackPositionChanged(object? sender, EventArgs e)
   {
+    RefreshPosition();
+  }
+
+  private void RefreshPosition()
+  {
     PlaybackPositionSeconds = _playback.PositionSeconds;
-    PlaybackPositionText = _playback.TotalSeconds > 0
-      ? $"{TimeText.Format(PlaybackPositionSeconds)} / {TimeText.Format(_playback.TotalSeconds)}"
+    var total = _playback.TotalSeconds > 0
+      ? _playback.TotalSeconds
+      : _queue.SelectedItem?.DurationSeconds ?? 0;
+    PlaybackPositionText = total > 0
+      ? $"{TimeText.Format(PlaybackPositionSeconds)} / {TimeText.Format(total)}"
       : "00:00.000 / 00:00.000";
   }
 
@@ -174,6 +200,7 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
     StopCommand.NotifyCanExecuteChanged();
     PlaySelectionCommand.NotifyCanExecuteChanged();
     PreviewResultCommand.NotifyCanExecuteChanged();
+    SeekCommand.NotifyCanExecuteChanged();
     SetTrimStartCommand.NotifyCanExecuteChanged();
     SetTrimEndCommand.NotifyCanExecuteChanged();
     ResetTrimCommand.NotifyCanExecuteChanged();
