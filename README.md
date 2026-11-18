@@ -129,6 +129,9 @@ dotnet test --filter "Category=Integration"      # только интеграц
 `EnforceCodeStyleInBuild`; сборка должна проходить без предупреждений
 (CA1716 подавлен: имена вида `Stop` заданы контрактами).
 
+План переезда интерфейса на Avalonia и выпуска Linux-версии:
+[docs/avalonia-migration-plan.md](docs/avalonia-migration-plan.md).
+
 ## Политика FFmpeg
 
 Версия FFmpeg зафиксирована в `src/GoldsrcSoundConverter.Core/Ffmpeg/ffmpeg.manifest.json`
