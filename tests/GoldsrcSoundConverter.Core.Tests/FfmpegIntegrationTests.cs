@@ -19,7 +19,7 @@ public sealed class FfmpegIntegrationTests : IDisposable
   {
     _ffprobe = _ffmpeg is null
       ? null
-      : Path.Combine(Path.GetDirectoryName(_ffmpeg)!, "ffprobe.exe");
+      : Path.Combine(Path.GetDirectoryName(_ffmpeg)!, FfmpegBootstrapper.FfprobeFileName);
   }
 
   public void Dispose()
@@ -305,7 +305,7 @@ public sealed class FfmpegIntegrationTests : IDisposable
       Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
       "GoldsrcSoundConverter",
       "ffmpeg",
-      "ffmpeg.exe");
+      FfmpegBootstrapper.FfmpegFileName);
     if (File.Exists(local))
     {
       return local;
@@ -316,7 +316,7 @@ public sealed class FfmpegIntegrationTests : IDisposable
     {
       try
       {
-        var candidate = Path.Combine(directory.Trim(), "ffmpeg.exe");
+        var candidate = Path.Combine(directory.Trim(), FfmpegBootstrapper.FfmpegFileName);
         if (File.Exists(candidate))
         {
           return candidate;

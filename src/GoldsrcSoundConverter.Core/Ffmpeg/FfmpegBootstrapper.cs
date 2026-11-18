@@ -1,6 +1,7 @@
-using System.IO.Compression;
 using System.Net.Http;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using SharpCompress.Readers;
 
 namespace GoldsrcSoundConverter.Core.Ffmpeg;
 
@@ -11,11 +12,19 @@ public sealed class FfmpegBootstrapper
   private static readonly FfmpegManifest Manifest = FfmpegManifestLoader.Load();
   private static readonly HttpClient Http = CreateHttpClient();
 
+  public static string CurrentPlatformKey { get; } = ResolvePlatformKey();
+
+  public static FfmpegPlatform Platform { get; } = Manifest.GetPlatform(CurrentPlatformKey);
+
   public static string Version => Manifest.Version;
 
-  public static string DownloadUrl => Manifest.Url;
+  public static string DownloadUrl => Platform.Url;
 
-  public static string ArchiveSha256 => Manifest.Sha256;
+  public static string ArchiveSha256 => Platform.Sha256;
+
+  public static string FfmpegFileName => Platform.Ffmpeg;
+
+  public static string FfprobeFileName => Platform.Ffprobe;
 
   public FfmpegBootstrapper(string? installDirectory = null)
   {
@@ -29,9 +38,9 @@ public sealed class FfmpegBootstrapper
 
   public string InstallDirectory { get; }
 
-  public string FfmpegPath => Path.Combine(InstallDirectory, "ffmpeg.exe");
+  public string FfmpegPath => Path.Combine(InstallDirectory, FfmpegFileName);
 
-  public string FfprobePath => Path.Combine(InstallDirectory, "ffprobe.exe");
+  public string FfprobePath => Path.Combine(InstallDirectory, FfprobeFileName);
 
   public bool TryResolve(out string ffmpegPath, out string ffprobePath)
   {
@@ -79,16 +88,16 @@ public sealed class FfmpegBootstrapper
     string? missingFfprobe = null;
     foreach (var candidate in new[] { directory, Path.Combine(directory, "bin") })
     {
-      var ffmpeg = Path.Combine(candidate, "ffmpeg.exe");
-      if (!File.Exists(ffmpeg))
+      var ffmpeg = FindBinary(candidate, FfmpegFileName);
+      if (ffmpeg is null)
       {
         continue;
       }
 
-      var ffprobe = Path.Combine(candidate, "ffprobe.exe");
-      if (!File.Exists(ffprobe))
+      var ffprobe = FindBinary(candidate, FfprobeFileName);
+      if (ffprobe is null)
       {
-        missingFfprobe ??= $"Рядом с ffmpeg.exe не найден ffprobe.exe: {candidate}";
+        missingFfprobe ??= $"Рядом с ffmpeg не найден ffprobe: {candidate}";
         continue;
       }
 
@@ -97,7 +106,7 @@ public sealed class FfmpegBootstrapper
       return true;
     }
 
-    error = missingFfprobe ?? $"В указанной папке не найден ffmpeg.exe: {directory}";
+    error = missingFfprobe ?? $"В указанной папке не найден ffmpeg: {directory}";
     return false;
   }
 
@@ -123,7 +132,7 @@ public sealed class FfmpegBootstrapper
     }
 
     Directory.CreateDirectory(InstallDirectory);
-    var archivePath = Path.Combine(Path.GetTempPath(), $"gsc-ffmpeg-{Guid.NewGuid():N}.zip");
+    var archivePath = Path.Combine(Path.GetTempPath(), $"gsc-ffmpeg-{Guid.NewGuid():N}.download");
 
     try
     {
@@ -143,13 +152,14 @@ public sealed class FfmpegBootstrapper
         return (ffmpeg, ffprobe);
       }
 
-      throw new InvalidOperationException("В архиве не найдены ffmpeg.exe/ffprobe.exe.");
+      throw new InvalidOperationException(
+        $"В архиве не найдены {FfmpegFileName}/{FfprobeFileName}.");
     }
     catch (Exception ex) when (ex is not OperationCanceledException)
     {
       throw new InvalidOperationException(
         $"Не удалось установить FFmpeg {Version}: {ex.Message} "
-        + "Укажите папку с ffmpeg.exe вручную в настройках.",
+        + "Укажите папку с ffmpeg вручную в настройках.",
         ex);
     }
     finally
@@ -212,20 +222,33 @@ public sealed class FfmpegBootstrapper
 
   private static void ExtractBinaries(string archivePath, string destinationDirectory)
   {
-    using var archive = ZipFile.OpenRead(archivePath);
-    var extracted = 0;
+    Directory.CreateDirectory(destinationDirectory);
 
-    foreach (var entry in archive.Entries)
+    var binaries = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
-      var fileName = Path.GetFileName(entry.FullName);
-      if (fileName.Length == 0)
+      FfmpegFileName,
+      FfprobeFileName,
+    };
+    var extracted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    using var stream = File.OpenRead(archivePath);
+    using var reader = ReaderFactory.Open(stream);
+    while (reader.MoveToNextEntry())
+    {
+      if (reader.Entry.IsDirectory)
       {
         continue;
       }
 
-      var isBinary = fileName.Equals("ffmpeg.exe", StringComparison.OrdinalIgnoreCase)
-        || fileName.Equals("ffprobe.exe", StringComparison.OrdinalIgnoreCase)
-        || fileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase);
+      var key = reader.Entry.Key;
+      if (string.IsNullOrEmpty(key))
+      {
+        continue;
+      }
+
+      var fileName = Path.GetFileName(key);
+      var isBinary = binaries.Contains(fileName)
+        || (OperatingSystem.IsWindows() && fileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase));
 
       if (!isBinary)
       {
@@ -233,14 +256,78 @@ public sealed class FfmpegBootstrapper
       }
 
       var target = Path.Combine(destinationDirectory, fileName);
-      entry.ExtractToFile(target, overwrite: true);
-      extracted++;
+      using (var entryStream = reader.OpenEntryStream())
+      using (var targetStream = File.Create(target))
+      {
+        entryStream.CopyTo(targetStream);
+      }
+
+      extracted.Add(fileName);
     }
 
-    if (extracted == 0)
+    if (!extracted.Contains(FfmpegFileName) || !extracted.Contains(FfprobeFileName))
     {
-      throw new InvalidOperationException("Архив FFmpeg пуст или имеет неожиданный формат.");
+      throw new InvalidOperationException(
+        $"В архиве не найдены {FfmpegFileName}/{FfprobeFileName}.");
     }
+
+    if (!OperatingSystem.IsWindows())
+    {
+      var mode = UnixFileMode.UserRead
+        | UnixFileMode.UserWrite
+        | UnixFileMode.UserExecute
+        | UnixFileMode.GroupRead
+        | UnixFileMode.GroupExecute
+        | UnixFileMode.OtherRead
+        | UnixFileMode.OtherExecute;
+
+      foreach (var fileName in binaries)
+      {
+        File.SetUnixFileMode(Path.Combine(destinationDirectory, fileName), mode);
+      }
+    }
+  }
+
+  private static string? FindBinary(string directory, string fileName)
+  {
+    var exact = Path.Combine(directory, fileName);
+    if (File.Exists(exact))
+    {
+      return exact;
+    }
+
+    if (!fileName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+    {
+      var withExe = exact + ".exe";
+      if (File.Exists(withExe))
+      {
+        return withExe;
+      }
+    }
+
+    return null;
+  }
+
+  private static string ResolvePlatformKey()
+  {
+    if (RuntimeInformation.ProcessArchitecture != Architecture.X64)
+    {
+      throw new InvalidOperationException(
+        $"Поддерживается только x64. Текущая архитектура: {RuntimeInformation.ProcessArchitecture}.");
+    }
+
+    if (OperatingSystem.IsWindows())
+    {
+      return "win-x64";
+    }
+
+    if (OperatingSystem.IsLinux())
+    {
+      return "linux-x64";
+    }
+
+    throw new InvalidOperationException(
+      $"Платформа не поддерживается: {RuntimeInformation.OSDescription}.");
   }
 
   private static HttpClient CreateHttpClient()
@@ -249,8 +336,7 @@ public sealed class FfmpegBootstrapper
     {
       Timeout = Timeout.InfiniteTimeSpan,
     };
-    client.DefaultRequestHeaders.UserAgent.ParseAdd(
-      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) GoldsrcSoundConverter/1.0");
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("GoldsrcSoundConverter/1.0");
     return client;
   }
 
