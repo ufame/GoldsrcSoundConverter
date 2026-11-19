@@ -85,6 +85,11 @@
         <Setter Property="Padding" Value="8,6" />
     </Style>
 
+    <Style Selector="NumericUpDown">
+        <Setter Property="MinWidth" Value="150" />
+        <Setter Property="MinHeight" Value="34" />
+    </Style>
+
     <Style Selector="CheckBox">
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         <Setter Property="Cursor" Value="Hand" />

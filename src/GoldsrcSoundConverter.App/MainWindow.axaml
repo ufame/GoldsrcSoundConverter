@@ -164,10 +164,10 @@
                             </DataTemplate>
                         </TableViewColumn.CellTemplate>
                     </TableViewColumn>
-                    <TableViewColumn Header="Длительность" Width="110" Binding="{Binding DurationText}" />
-                    <TableViewColumn Header="Обрезка" Width="110" Binding="{Binding TrimText}" />
-                    <TableViewColumn Header="Размер" Width="110" Binding="{Binding TargetSizeText}" />
-                    <TableViewColumn Header="Прогресс" Width="150">
+                    <TableViewColumn Header="Длительность" Width="120" Binding="{Binding DurationText}" />
+                    <TableViewColumn Header="Обрезка" Width="150" Binding="{Binding TrimText}" />
+                    <TableViewColumn Header="Размер" Width="120" Binding="{Binding TargetSizeText}" />
+                    <TableViewColumn Header="Прогресс" Width="140">
                         <TableViewColumn.CellTemplate>
                             <DataTemplate x:DataType="vm:QueueItemViewModel">
                                 <Grid>
@@ -181,7 +181,7 @@
                             </DataTemplate>
                         </TableViewColumn.CellTemplate>
                     </TableViewColumn>
-                    <TableViewColumn Header="Статус" Width="180" Binding="{Binding StatusText}" />
+                    <TableViewColumn Header="Статус" Width="170" Binding="{Binding StatusText}" />
                 </TableView.Columns>
             </TableView>
         </Grid>
@@ -242,7 +242,7 @@
                         <TextBlock Text="Fade in"
                                    Foreground="{DynamicResource TextMutedBrush}"
                                    VerticalAlignment="Center" />
-                        <NumericUpDown Width="92"
+                        <NumericUpDown Width="150"
                                        Margin="6,0,0,0"
                                        Minimum="0"
                                        Maximum="10"
@@ -258,7 +258,7 @@
                         <TextBlock Text="Fade out"
                                    Foreground="{DynamicResource TextMutedBrush}"
                                    VerticalAlignment="Center" />
-                        <NumericUpDown Width="92"
+                        <NumericUpDown Width="150"
                                        Margin="6,0,0,0"
                                        Minimum="0"
                                        Maximum="10"
@@ -274,7 +274,7 @@
                         <TextBlock Text="Pitch"
                                    Foreground="{DynamicResource TextMutedBrush}"
                                    VerticalAlignment="Center" />
-                        <NumericUpDown Width="92"
+                        <NumericUpDown Width="150"
                                        Margin="6,0,0,0"
                                        Minimum="-12"
                                        Maximum="12"
