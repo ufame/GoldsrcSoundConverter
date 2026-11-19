@@ -74,7 +74,7 @@ public sealed class RangeLimitedDataProviderTests
   [Fact]
   public void LimitStopsPlaybackAtRangeEnd()
   {
-    var provider = new RangeLimitedDataProvider(new ConstantDataProvider(100, 1, 1000));
+    var provider = new RangeLimitedDataProvider(new ConstantDataProvider(100, 1, 1000), 1);
     provider.SetLimit(TimeSpan.FromSeconds(2));
 
     var buffer = new float[256];
@@ -86,16 +86,27 @@ public sealed class RangeLimitedDataProviderTests
   [Fact]
   public void LimitCountsAllChannels()
   {
-    var provider = new RangeLimitedDataProvider(new ConstantDataProvider(100, 2, 1000));
+    var provider = new RangeLimitedDataProvider(new ConstantDataProvider(100, 2, 1000), 2);
     provider.SetLimit(TimeSpan.FromSeconds(1));
 
     Assert.Equal(200, provider.ReadBytes(new float[256]));
   }
 
   [Fact]
+  public void LimitUsesTargetChannelsForMonoSource()
+  {
+    var source = new ConstantDataProvider(100, 1, 1000);
+    var provider = new RangeLimitedDataProvider(source, 2);
+    provider.SetLimit(TimeSpan.FromSeconds(1));
+
+    Assert.Equal(1, source.FormatInfo?.ChannelCount);
+    Assert.Equal(200, provider.ReadBytes(new float[256]));
+  }
+
+  [Fact]
   public void LimitLongerThanSourceReadsToEnd()
   {
-    var provider = new RangeLimitedDataProvider(new ConstantDataProvider(100, 1, 300));
+    var provider = new RangeLimitedDataProvider(new ConstantDataProvider(100, 1, 300), 1);
     provider.SetLimit(TimeSpan.FromSeconds(10));
 
     var buffer = new float[256];
@@ -108,7 +119,7 @@ public sealed class RangeLimitedDataProviderTests
   [Fact]
   public void ClearLimitResumesFullPlayback()
   {
-    var provider = new RangeLimitedDataProvider(new ConstantDataProvider(100, 1, 1000));
+    var provider = new RangeLimitedDataProvider(new ConstantDataProvider(100, 1, 1000), 1);
     provider.SetLimit(TimeSpan.FromSeconds(2));
 
     var buffer = new float[256];
@@ -126,7 +137,7 @@ public sealed class RangeLimitedDataProviderTests
   [Fact]
   public void ZeroLimitStopsImmediately()
   {
-    var provider = new RangeLimitedDataProvider(new ConstantDataProvider(100, 1, 1000));
+    var provider = new RangeLimitedDataProvider(new ConstantDataProvider(100, 1, 1000), 1);
     provider.SetLimit(TimeSpan.Zero);
 
     Assert.Equal(0, provider.ReadBytes(new float[256]));

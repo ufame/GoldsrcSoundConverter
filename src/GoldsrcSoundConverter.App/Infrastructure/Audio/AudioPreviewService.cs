@@ -13,6 +13,13 @@ namespace GoldsrcSoundConverter.App.Infrastructure.Audio;
 
 public sealed class AudioPreviewService : IAudioPreview
 {
+  /// <summary>
+  /// One format for the device, decoder and player. SoundFlow passes the device
+  /// channel count into every player, so a provider that keeps the source format
+  /// (for example mono 22050 Hz) would be consumed at the wrong rate and pitch.
+  /// </summary>
+  private static readonly AudioFormat PlaybackFormat = AudioFormat.Dvd;
+
   private readonly object _gate = new();
 
   private MiniAudioEngine? _engine;
@@ -24,6 +31,7 @@ public sealed class AudioPreviewService : IAudioPreview
   private string? _path;
 
   private TimeSpan _position;
+  private TimeSpan _sourceDuration;
   private TimeSpan? _rangeStart;
   private TimeSpan? _rangeEnd;
   private double _volume = 1;
@@ -39,6 +47,11 @@ public sealed class AudioPreviewService : IAudioPreview
   {
     get
     {
+      if (_sourceDuration > TimeSpan.Zero)
+      {
+        return _sourceDuration;
+      }
+
       var duration = _player?.Duration ?? 0;
       return duration > 0 ? TimeSpan.FromSeconds(duration) : TimeSpan.Zero;
     }
@@ -112,19 +125,15 @@ public sealed class AudioPreviewService : IAudioPreview
       EnsureEngine();
 
       _stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-      _source = new StreamDataProvider(_engine!, _stream);
+      _source = new StreamDataProvider(_engine!, PlaybackFormat, _stream);
 
-      var channels = Math.Max(1, _source.FormatInfo?.ChannelCount ?? 2);
-      var format = new AudioFormat
-      {
-        Format = _source.SampleFormat,
-        Channels = channels,
-        Layout = AudioFormat.GetLayoutFromChannels(channels),
-        SampleRate = _source.SampleRate,
-      };
+      // StreamDataProvider.Length mixes source metadata with the target decoder
+      // length. The source duration is in source units and stays correct while
+      // the decoder resamples high-rate files down to the playback format.
+      _sourceDuration = _source.FormatInfo?.Duration ?? TimeSpan.Zero;
 
-      _range = new RangeLimitedDataProvider(_source);
-      _player = new SoundPlayer(_engine!, format, _range)
+      _range = new RangeLimitedDataProvider(_source, PlaybackFormat.Channels);
+      _player = new SoundPlayer(_engine!, PlaybackFormat, _range)
       {
         Volume = (float)_volume,
       };
@@ -254,7 +263,7 @@ public sealed class AudioPreviewService : IAudioPreview
 
     _engine = new MiniAudioEngine();
     _engine.UpdateAudioDevicesInfo();
-    _device = _engine.InitializePlaybackDevice(null, AudioFormat.Dvd);
+    _device = _engine.InitializePlaybackDevice(null, PlaybackFormat);
   }
 
   private void UnloadCore()
@@ -276,6 +285,7 @@ public sealed class AudioPreviewService : IAudioPreview
 
     _path = null;
     _position = TimeSpan.Zero;
+    _sourceDuration = TimeSpan.Zero;
     _rangeStart = null;
     _rangeEnd = null;
   }

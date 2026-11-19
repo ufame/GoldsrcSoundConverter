@@ -11,12 +11,21 @@ namespace GoldsrcSoundConverter.App.Infrastructure.Audio;
 public sealed class RangeLimitedDataProvider : ISoundDataProvider
 {
   private readonly ISoundDataProvider _inner;
+  private readonly int _channels;
   private long _remainingSamples = -1;
   private bool _disposed;
 
-  public RangeLimitedDataProvider(ISoundDataProvider inner)
+  /// <param name="inner">Decoded source.</param>
+  /// <param name="channels">
+  /// Channel count of the playback device, not the source metadata. The decoder
+  /// can upmix mono input to stereo, so <see cref="SoundFormatInfo.ChannelCount"/>
+  /// is not reliable for sample limits.
+  /// </param>
+  public RangeLimitedDataProvider(ISoundDataProvider inner, int channels)
   {
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(channels);
     _inner = inner;
+    _channels = channels;
     _inner.EndOfStreamReached += OnInnerEndOfStreamReached;
     _inner.PositionChanged += OnInnerPositionChanged;
   }
@@ -41,10 +50,9 @@ public sealed class RangeLimitedDataProvider : ISoundDataProvider
 
   public void SetLimit(TimeSpan duration)
   {
-    var channels = Math.Max(1, _inner.FormatInfo?.ChannelCount ?? 2);
     var samples = duration <= TimeSpan.Zero
       ? 0
-      : (long)Math.Round(duration.TotalSeconds * _inner.SampleRate) * channels;
+      : (long)Math.Round(duration.TotalSeconds * _inner.SampleRate) * _channels;
 
     Interlocked.Exchange(ref _remainingSamples, samples);
   }
