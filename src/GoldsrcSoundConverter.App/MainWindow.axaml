@@ -216,26 +216,37 @@
                                               SelectionStartSeconds="{Binding Queue.SelectedItem.TrimStartSeconds, Mode=TwoWay}"
                                               Waveform="{Binding Queue.SelectedItem.Waveform}" />
 
-                    <StackPanel Grid.Row="2" Orientation="Horizontal">
-                        <Button Content="▶ Играть" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.PlayCommand}" />
-                        <Button Content="⏸ Пауза" Margin="6,0,0,0" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.PauseCommand}" />
-                        <Button Content="■ Стоп" Margin="6,0,0,0" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.StopCommand}" />
-                        <Button Content="▶ Играть выделенное" Margin="14,0,0,0" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.PlaySelectionCommand}" />
-                        <Button Content="▶ Результат"
-                                Margin="6,0,0,0"
-                                IsEnabled="{Binding Playback.HasSelection}"
-                                ToolTip.Tip="С учётом обрезки, fade и pitch"
-                                Command="{Binding Playback.PreviewResultCommand}" />
-                        <Button Content="Начало ← позиция" Margin="14,0,0,0" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.SetTrimStartCommand}" />
-                        <Button Content="Конец ← позиция" Margin="6,0,0,0" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.SetTrimEndCommand}" />
-                        <Button Content="Сбросить обрезку" Margin="6,0,0,0" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.ResetTrimCommand}" />
-                        <Slider Width="120"
-                                Margin="16,0,0,0"
-                                VerticalAlignment="Center"
-                                Maximum="1"
-                                Minimum="0"
-                                Value="{Binding Playback.PlaybackVolume, Mode=TwoWay}" />
-                        <TextBlock Margin="6,0,0,0" Foreground="{DynamicResource TextMutedBrush}" Text="громкость" />
+                    <StackPanel Grid.Row="2">
+                        <WrapPanel>
+                            <Button Content="▶ Играть" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.PlayCommand}" />
+                            <Button Content="⏸ Пауза" Margin="6,0,0,0" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.PauseCommand}" />
+                            <Button Content="■ Стоп" Margin="6,0,0,0" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.StopCommand}" />
+                            <Button Content="▶ Играть выделенное" Margin="14,0,0,0" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.PlaySelectionCommand}" />
+                            <Button Content="▶ Результат"
+                                    Margin="6,0,0,0"
+                                    IsEnabled="{Binding Playback.HasSelection}"
+                                    ToolTip.Tip="С учётом обрезки, fade и pitch"
+                                    Command="{Binding Playback.PreviewResultCommand}" />
+                            <Button Content="Начало ← позиция" Margin="14,0,0,0" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.SetTrimStartCommand}" />
+                            <Button Content="Конец ← позиция" Margin="6,0,0,0" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.SetTrimEndCommand}" />
+                            <Button Content="Сбросить обрезку" Margin="6,0,0,0" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.ResetTrimCommand}" />
+                        </WrapPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBlock Text="Громкость"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       VerticalAlignment="Center" />
+                            <Slider Width="160"
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Maximum="1"
+                                    Minimum="0"
+                                    Value="{Binding Playback.PlaybackVolume, Mode=TwoWay}" />
+                            <TextBlock Margin="8,0,0,0"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       VerticalAlignment="Center"
+                                       Text="{Binding Playback.PlaybackVolume, StringFormat={}{0:P0}}" />
+                        </StackPanel>
                     </StackPanel>
 
                     <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,10,0,0">
