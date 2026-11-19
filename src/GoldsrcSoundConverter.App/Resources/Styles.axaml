@@ -158,6 +158,16 @@
         <Setter Property="Height" Value="20" />
     </Style>
 
+    <!-- Volume slider: leave room for the thumb instead of clipping it. -->
+    <Style Selector="Slider.volume">
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="ClipToBounds" Value="False" />
+    </Style>
+
+    <Style Selector="Slider.volume /template/ Grid#HorizontalTemplate">
+        <Setter Property="MinHeight" Value="32" />
+    </Style>
+
     <Style Selector="ToolTip">
         <Setter Property="Background" Value="#2A2F3A" />
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
