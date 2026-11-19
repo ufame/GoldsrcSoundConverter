@@ -99,6 +99,10 @@ dotnet test --filter "Category=Integration"      # нужен FFmpeg
   в `README.md`.
 - Новый параметр конвертации → `Core/Models/ConversionOptions.cs` (+ `Validate()`),
   при необходимости `Ffmpeg/` и UI настроек.
+- Новый эффект выбранного файла → `Core/Models/AudioEffects.cs`, `FfmpegArguments`,
+  `ConversionJob`/`ConversionWorkItem`, `QueueItemViewModel` и панель эффектов в
+  `MainWindow.axaml`. Эффекты применяются в `▶ Результат` и при конвертации,
+  но не в исходном `▶ Играть`.
 - Новый сервис → `App/Services` + регистрация в `ServiceCollectionExtensions`.
 - Настройки → `Core/Settings/AppSettings.cs` + `SettingsStore`
   (`%AppData%\GoldsrcSoundConverter\settings.json` на Windows,
