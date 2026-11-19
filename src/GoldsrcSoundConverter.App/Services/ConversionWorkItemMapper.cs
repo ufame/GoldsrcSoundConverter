@@ -13,6 +13,7 @@ public static class ConversionWorkItemMapper
       item.SourceRoot,
       item.HasTrim ? TimeSpan.FromSeconds(item.TrimStartSeconds) : null,
       item.HasTrim ? TimeSpan.FromSeconds(item.TrimEndSeconds) : null,
-      item.Info);
+      item.Info,
+      item.Effects);
   }
 }

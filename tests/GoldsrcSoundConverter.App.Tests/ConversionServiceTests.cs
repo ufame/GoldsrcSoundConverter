@@ -49,6 +49,42 @@ public sealed class ConversionServiceTests : IDisposable
   }
 
   [Fact]
+  public async Task ConvertAsyncAppliesPerItemEffects()
+  {
+    var runner = new FakeProcessRunner(call => call.IsProbe
+      ? new FakeProcessRunner.Response(0, ProbeJson, "")
+      : new FakeProcessRunner.Response(0));
+    var service = CreateService(runner);
+    var source = CreateSource("clip.wav");
+    var effects = new AudioEffects(
+      FadeIn: TimeSpan.FromSeconds(0.2),
+      FadeOut: TimeSpan.FromSeconds(0.2),
+      PitchSemitones: 12);
+    var workItems = new[]
+    {
+      new ConversionWorkItem(Guid.NewGuid(), source, null, null, null, null, effects),
+    };
+
+    var result = await service.ConvertAsync(
+      workItems,
+      Options(),
+      progress: null,
+      probeProgress: null,
+      bootstrapProgress: null,
+      log: null);
+
+    Assert.True(Assert.Single(result.Outcomes).Success);
+    var convert = runner.Calls.Last(call => !call.IsProbe);
+    var filterIndex = convert.Arguments.ToList().IndexOf("-af");
+    Assert.True(filterIndex >= 0);
+
+    var filter = convert.Arguments[filterIndex + 1];
+    Assert.Contains("asetrate=96000", filter);
+    Assert.Contains("afade=t=in:st=0:d=0.2", filter);
+    Assert.Contains("afade=t=out:st=0.8:d=0.2", filter);
+  }
+
+  [Fact]
   public async Task TryProbeReturnsNullWhenFfmpegMissing()
   {
     var runner = new FakeProcessRunner();

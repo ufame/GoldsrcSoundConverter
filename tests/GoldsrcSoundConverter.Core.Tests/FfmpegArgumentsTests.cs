@@ -83,6 +83,70 @@ public sealed class FfmpegArgumentsTests
   }
 
   [Fact]
+  public void BuildConvertAppliesPitchVolumeAndFadesInOrder()
+  {
+    var options = new ConversionOptions
+    {
+      Format = OutputAudioFormat.Wav,
+      SampleRate = 22050,
+      Channels = TargetChannels.Mono,
+    };
+
+    var args = FfmpegArguments.BuildConvert(
+      "in.wav",
+      "out.wav",
+      options,
+      normalizeGainDb: 3.0,
+      trimStart: TimeSpan.Zero,
+      outputDuration: TimeSpan.FromSeconds(2),
+      effects: new AudioEffects(
+        FadeIn: TimeSpan.FromSeconds(0.5),
+        FadeOut: TimeSpan.FromSeconds(0.25),
+        PitchSemitones: 12));
+
+    var filterIndex = args.ToList().IndexOf("-af");
+    Assert.True(filterIndex >= 0);
+
+    var filter = args[filterIndex + 1];
+    Assert.Equal(
+      "aresample=48000,asetrate=96000,aresample=48000,atempo=0.5,volume=+3.00dB,"
+      + "afade=t=in:st=0:d=0.5,afade=t=out:st=1.75:d=0.25",
+      filter);
+  }
+
+  [Fact]
+  public void BuildConvertWithoutEffectsDoesNotAddAudioFilter()
+  {
+    var options = new ConversionOptions();
+
+    var args = FfmpegArguments.BuildConvert(
+      "in.wav",
+      "out.wav",
+      options,
+      normalizeGainDb: null,
+      trimStart: TimeSpan.Zero,
+      outputDuration: TimeSpan.FromSeconds(1));
+
+    Assert.DoesNotContain("-af", args);
+  }
+
+  [Fact]
+  public void BuildMeasureVolumeIncludesPitchBeforeVolumeDetect()
+  {
+    var args = FfmpegArguments.BuildMeasureVolume(
+      "in.mp3",
+      TimeSpan.Zero,
+      TimeSpan.FromSeconds(1),
+      effects: new AudioEffects(PitchSemitones: 12));
+
+    var filterIndex = args.ToList().IndexOf("-af");
+    Assert.True(filterIndex >= 0);
+    Assert.Equal(
+      "aresample=48000,asetrate=96000,aresample=48000,atempo=0.5,volumedetect",
+      args[filterIndex + 1]);
+  }
+
+  [Fact]
   public void BuildMeasureVolumeUsesVolumeDetect()
   {
     var args = FfmpegArguments.BuildMeasureVolume("in.mp3", TimeSpan.Zero, TimeSpan.FromSeconds(1));

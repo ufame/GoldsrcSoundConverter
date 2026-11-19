@@ -152,6 +152,38 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
     }
   }
 
+  [RelayCommand(CanExecute = nameof(HasSelection))]
+  private void ResetEffects()
+  {
+    if (_queue.SelectedItem is not { } item)
+    {
+      return;
+    }
+
+    item.FadeInSeconds = 0;
+    item.FadeOutSeconds = 0;
+    item.PitchSemitones = 0;
+    StatusChanged?.Invoke(this, "Эффекты сброшены");
+  }
+
+  [RelayCommand(CanExecute = nameof(HasSelection))]
+  private void ApplyEffectsToAll()
+  {
+    if (_queue.SelectedItem is not { } source)
+    {
+      return;
+    }
+
+    foreach (var item in _queue.Items)
+    {
+      item.FadeInSeconds = source.FadeInSeconds;
+      item.FadeOutSeconds = source.FadeOutSeconds;
+      item.PitchSemitones = source.PitchSemitones;
+    }
+
+    StatusChanged?.Invoke(this, "Эффекты применены ко всем файлам");
+  }
+
   private void ApplyPlaybackResult(PlaybackResult result)
   {
     if (result.Status is not null)
@@ -204,6 +236,8 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
     SetTrimStartCommand.NotifyCanExecuteChanged();
     SetTrimEndCommand.NotifyCanExecuteChanged();
     ResetTrimCommand.NotifyCanExecuteChanged();
+    ResetEffectsCommand.NotifyCanExecuteChanged();
+    ApplyEffectsToAllCommand.NotifyCanExecuteChanged();
 
     _playback.Stop();
     PlaybackPositionSeconds = 0;

@@ -196,6 +196,7 @@
                         <RowDefinition Height="*" MinHeight="70" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
                     <DockPanel Grid.Row="0" LastChildFill="True">
@@ -220,7 +221,11 @@
                         <Button Content="⏸ Пауза" Margin="6,0,0,0" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.PauseCommand}" />
                         <Button Content="■ Стоп" Margin="6,0,0,0" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.StopCommand}" />
                         <Button Content="▶ Играть выделенное" Margin="14,0,0,0" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.PlaySelectionCommand}" />
-                        <Button Content="▶ Результат" Margin="6,0,0,0" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.PreviewResultCommand}" />
+                        <Button Content="▶ Результат"
+                                Margin="6,0,0,0"
+                                IsEnabled="{Binding Playback.HasSelection}"
+                                ToolTip.Tip="С учётом обрезки, fade и pitch"
+                                Command="{Binding Playback.PreviewResultCommand}" />
                         <Button Content="Начало ← позиция" Margin="14,0,0,0" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.SetTrimStartCommand}" />
                         <Button Content="Конец ← позиция" Margin="6,0,0,0" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.SetTrimEndCommand}" />
                         <Button Content="Сбросить обрезку" Margin="6,0,0,0" IsEnabled="{Binding Playback.HasSelection}" Command="{Binding Playback.ResetTrimCommand}" />
@@ -233,10 +238,70 @@
                         <TextBlock Margin="6,0,0,0" Foreground="{DynamicResource TextMutedBrush}" Text="громкость" />
                     </StackPanel>
 
-                    <TextBlock Grid.Row="3"
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,10,0,0">
+                        <TextBlock Text="Fade in"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   VerticalAlignment="Center" />
+                        <NumericUpDown Width="92"
+                                       Margin="6,0,0,0"
+                                       Minimum="0"
+                                       Maximum="10"
+                                       Increment="0.05"
+                                       FormatString="0.00"
+                                       IsEnabled="{Binding Playback.HasSelection}"
+                                       Value="{Binding Queue.SelectedItem.FadeInSeconds, Mode=TwoWay}" />
+                        <TextBlock Text="с"
+                                   Margin="4,0,12,0"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   VerticalAlignment="Center" />
+
+                        <TextBlock Text="Fade out"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   VerticalAlignment="Center" />
+                        <NumericUpDown Width="92"
+                                       Margin="6,0,0,0"
+                                       Minimum="0"
+                                       Maximum="10"
+                                       Increment="0.05"
+                                       FormatString="0.00"
+                                       IsEnabled="{Binding Playback.HasSelection}"
+                                       Value="{Binding Queue.SelectedItem.FadeOutSeconds, Mode=TwoWay}" />
+                        <TextBlock Text="с"
+                                   Margin="4,0,12,0"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   VerticalAlignment="Center" />
+
+                        <TextBlock Text="Pitch"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   VerticalAlignment="Center" />
+                        <NumericUpDown Width="92"
+                                       Margin="6,0,0,0"
+                                       Minimum="-12"
+                                       Maximum="12"
+                                       Increment="0.5"
+                                       FormatString="0.0"
+                                       IsEnabled="{Binding Playback.HasSelection}"
+                                       Value="{Binding Queue.SelectedItem.PitchSemitones, Mode=TwoWay}" />
+                        <TextBlock Text="полутонов"
+                                   Margin="4,0,12,0"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   VerticalAlignment="Center" />
+
+                        <Button Content="Сбросить эффекты"
+                                Margin="6,0,0,0"
+                                IsEnabled="{Binding Playback.HasSelection}"
+                                Command="{Binding Playback.ResetEffectsCommand}" />
+                        <Button Content="Ко всем"
+                                Margin="6,0,0,0"
+                                IsEnabled="{Binding Playback.HasSelection}"
+                                Command="{Binding Playback.ApplyEffectsToAllCommand}" />
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="4"
                                Margin="0,8,0,0"
                                Foreground="{DynamicResource TextMutedBrush}"
-                               Text="ЛКМ — поставить курсор · протяжка — выделить диапазон · тянуть за края/внутри — изменить границы · двойной клик — выделить всё" />
+                               TextWrapping="Wrap"
+                               Text="Fade и pitch применяются при конвертации и в «▶ Результат». «▶ Играть» проигрывает исходник без обработки. ЛКМ — курсор, протяжка — выделение, края — обрезка." />
                 </Grid>
             </TabItem>
             <TabItem Header="Журнал">

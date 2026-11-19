@@ -50,8 +50,16 @@ public sealed class AudioConverter : IAudioConverter
       }
 
       var outputDuration = trimEnd - trimStart;
-      var gainDb = await NormalizeAsync(job, options, trimStart, outputDuration, progress, log, cancellationToken)
-        .ConfigureAwait(false);
+      var effects = job.EffectiveEffects.Validate();
+      var gainDb = await NormalizeAsync(
+        job,
+        options,
+        effects,
+        trimStart,
+        outputDuration,
+        progress,
+        log,
+        cancellationToken).ConfigureAwait(false);
 
       var directory = Path.GetDirectoryName(outputPath);
       if (!string.IsNullOrEmpty(directory))
@@ -65,7 +73,8 @@ public sealed class AudioConverter : IAudioConverter
         options,
         gainDb,
         trimStart,
-        outputDuration);
+        outputDuration,
+        effects);
 
       var parser = new FfmpegProgressParser(outputDuration);
       var stopwatch = Stopwatch.StartNew();
@@ -116,6 +125,7 @@ public sealed class AudioConverter : IAudioConverter
   private async Task<double?> NormalizeAsync(
     ConversionJob job,
     ConversionOptions options,
+    AudioEffects effects,
     TimeSpan trimStart,
     TimeSpan outputDuration,
     IProgress<ConversionProgress>? progress,
@@ -136,6 +146,7 @@ public sealed class AudioConverter : IAudioConverter
       outputDuration,
       options.NormalizeTargetDb,
       options.MaxNormalizeGainDb,
+      effects,
       cancellationToken).ConfigureAwait(false);
 
     log?.Invoke(gainDb.HasValue

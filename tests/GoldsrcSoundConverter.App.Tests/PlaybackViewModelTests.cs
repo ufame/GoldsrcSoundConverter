@@ -51,6 +51,31 @@ public sealed class PlaybackViewModelTests : IDisposable
   }
 
   [Fact]
+  public void ApplyEffectsToAllCopiesSelectedValues()
+  {
+    var (vm, queue) = CreateViewModel();
+    queue.AddPaths(new[] { CreateFile("first.wav"), CreateFile("second.wav") });
+    var first = queue.Items[0];
+    var second = queue.Items[1];
+    first.FadeInSeconds = 0.5;
+    first.FadeOutSeconds = 0.25;
+    first.PitchSemitones = 2;
+    queue.SelectedItem = first;
+
+    vm.ApplyEffectsToAllCommand.Execute(null);
+
+    Assert.Equal(0.5, second.FadeInSeconds, 3);
+    Assert.Equal(0.25, second.FadeOutSeconds, 3);
+    Assert.Equal(2, second.PitchSemitones, 3);
+
+    vm.ResetEffectsCommand.Execute(null);
+
+    Assert.Equal(0, first.FadeInSeconds, 3);
+    Assert.Equal(0, first.FadeOutSeconds, 3);
+    Assert.Equal(0, first.PitchSemitones, 3);
+  }
+
+  [Fact]
   public void PauseAndStopDelegateToPlayback()
   {
     var (vm, queue) = CreateViewModel();
