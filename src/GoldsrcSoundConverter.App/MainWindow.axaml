@@ -313,6 +313,7 @@
 
                             <Slider Grid.Column="1"
                                     Classes="volume"
+                                    Margin="8,0"
                                     VerticalAlignment="Center"
                                     Minimum="0"
                                     Maximum="1"

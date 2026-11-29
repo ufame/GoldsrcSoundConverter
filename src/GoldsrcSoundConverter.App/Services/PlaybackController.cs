@@ -14,6 +14,9 @@ public sealed class PlaybackController : IPlaybackController
 
   private string? _preparedSource;
   private double? _requestedPositionSeconds;
+  private double _resultPositionOffsetSeconds;
+  private double? _resultPositionEndSeconds;
+  private double? _resultTimelineDurationSeconds;
 
   public PlaybackController(IAudioPreview preview, IConversionService conversionService)
   {
@@ -32,9 +35,21 @@ public sealed class PlaybackController : IPlaybackController
 
   public bool IsPlaying => _preview.IsPlaying;
 
-  public double PositionSeconds => _requestedPositionSeconds ?? _preview.Position.TotalSeconds;
+  public double PositionSeconds
+  {
+    get
+    {
+      if (_requestedPositionSeconds is double requested)
+      {
+        return requested;
+      }
 
-  public double TotalSeconds => _preview.TotalTime.TotalSeconds;
+      var position = _resultPositionOffsetSeconds + _preview.Position.TotalSeconds;
+      return _resultPositionEndSeconds is double end ? Math.Min(position, end) : position;
+    }
+  }
+
+  public double TotalSeconds => _resultTimelineDurationSeconds ?? _preview.TotalTime.TotalSeconds;
 
   public double Volume
   {
@@ -56,6 +71,10 @@ public sealed class PlaybackController : IPlaybackController
     Action<string>? log,
     CancellationToken cancellationToken = default)
   {
+    _resultPositionOffsetSeconds = 0;
+    _resultPositionEndSeconds = null;
+    _resultTimelineDurationSeconds = null;
+
     var playable = await _conversionService
       .PreparePlayableAsync(sourcePath, bootstrapProgress, log, cancellationToken)
       .ConfigureAwait(true);
@@ -72,6 +91,10 @@ public sealed class PlaybackController : IPlaybackController
     Action<string>? log,
     CancellationToken cancellationToken = default)
   {
+    // The previous preview may still hold this deterministic temp output open.
+    // Release its stream before FFmpeg overwrites the file (required on Windows).
+    _preview.Unload();
+
     var outcome = await _conversionService
       .ConvertSingleAsync(item, options, bootstrapProgress, log, cancellationToken)
       .ConfigureAwait(true);
@@ -83,6 +106,11 @@ public sealed class PlaybackController : IPlaybackController
 
     _requestedPositionSeconds = null;
     _preparedSource = null;
+    _resultPositionOffsetSeconds = item.TrimStart?.TotalSeconds ?? 0;
+    _resultPositionEndSeconds = item.TrimEnd?.TotalSeconds
+      ?? item.KnownInfo?.Duration.TotalSeconds;
+    _resultTimelineDurationSeconds = item.KnownInfo?.Duration.TotalSeconds
+      ?? _resultPositionEndSeconds;
     _preview.Load(outcome.OutputPath);
   }
 
