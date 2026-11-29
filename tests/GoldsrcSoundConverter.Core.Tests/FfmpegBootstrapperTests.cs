@@ -14,8 +14,8 @@ public sealed class FfmpegBootstrapperTests : IDisposable
   [Fact]
   public void ResolvesCustomDirectoryWithBothBinaries()
   {
-    CreateBinary("ffmpeg.exe");
-    CreateBinary("ffprobe.exe");
+    CreateBinary(FfmpegBootstrapper.FfmpegFileName);
+    CreateBinary(FfmpegBootstrapper.FfprobeFileName);
 
     var result = FfmpegBootstrapper.TryResolveCustom(
       _temp.Path,
@@ -25,8 +25,8 @@ public sealed class FfmpegBootstrapperTests : IDisposable
 
     Assert.True(result);
     Assert.Null(error);
-    Assert.Equal(Path.Combine(_temp.Path, "ffmpeg.exe"), ffmpeg);
-    Assert.Equal(Path.Combine(_temp.Path, "ffprobe.exe"), ffprobe);
+    Assert.Equal(Path.Combine(_temp.Path, FfmpegBootstrapper.FfmpegFileName), ffmpeg);
+    Assert.Equal(Path.Combine(_temp.Path, FfmpegBootstrapper.FfprobeFileName), ffprobe);
   }
 
   [Fact]
@@ -34,20 +34,20 @@ public sealed class FfmpegBootstrapperTests : IDisposable
   {
     var bin = Path.Combine(_temp.Path, "bin");
     Directory.CreateDirectory(bin);
-    File.WriteAllText(Path.Combine(bin, "ffmpeg.exe"), string.Empty);
-    File.WriteAllText(Path.Combine(bin, "ffprobe.exe"), string.Empty);
+    File.WriteAllText(Path.Combine(bin, FfmpegBootstrapper.FfmpegFileName), string.Empty);
+    File.WriteAllText(Path.Combine(bin, FfmpegBootstrapper.FfprobeFileName), string.Empty);
 
     var result = FfmpegBootstrapper.TryResolveCustom(_temp.Path, out var ffmpeg, out _, out var error);
 
     Assert.True(result);
     Assert.Null(error);
-    Assert.Equal(Path.Combine(bin, "ffmpeg.exe"), ffmpeg);
+    Assert.Equal(Path.Combine(bin, FfmpegBootstrapper.FfmpegFileName), ffmpeg);
   }
 
   [Fact]
   public void MissingFfprobeIsExplicitFailure()
   {
-    CreateBinary("ffmpeg.exe");
+    CreateBinary(FfmpegBootstrapper.FfmpegFileName);
 
     var result = FfmpegBootstrapper.TryResolveCustom(
       _temp.Path,
@@ -65,7 +65,7 @@ public sealed class FfmpegBootstrapperTests : IDisposable
   [Fact]
   public void MissingFfmpegIsExplicitFailure()
   {
-    CreateBinary("ffprobe.exe");
+    CreateBinary(FfmpegBootstrapper.FfprobeFileName);
 
     var result = FfmpegBootstrapper.TryResolveCustom(_temp.Path, out _, out _, out var error);
 
@@ -98,15 +98,15 @@ public sealed class FfmpegBootstrapperTests : IDisposable
   public void InstalledDirectoryRequiresBothBinaries()
   {
     var bootstrapper = new FfmpegBootstrapper(_temp.Path);
-    CreateBinary("ffmpeg.exe");
+    CreateBinary(FfmpegBootstrapper.FfmpegFileName);
 
     Assert.False(bootstrapper.TryResolve(out _, out _));
 
-    CreateBinary("ffprobe.exe");
+    CreateBinary(FfmpegBootstrapper.FfprobeFileName);
 
     Assert.True(bootstrapper.TryResolve(out var ffmpeg, out var ffprobe));
-    Assert.Equal(Path.Combine(_temp.Path, "ffmpeg.exe"), ffmpeg);
-    Assert.Equal(Path.Combine(_temp.Path, "ffprobe.exe"), ffprobe);
+    Assert.Equal(Path.Combine(_temp.Path, FfmpegBootstrapper.FfmpegFileName), ffmpeg);
+    Assert.Equal(Path.Combine(_temp.Path, FfmpegBootstrapper.FfprobeFileName), ffprobe);
   }
 
   private void CreateBinary(string name)

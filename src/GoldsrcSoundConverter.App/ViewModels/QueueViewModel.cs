@@ -71,9 +71,9 @@ public sealed partial class QueueViewModel : ObservableObject, IDisposable
   }
 
   [RelayCommand(CanExecute = nameof(CanEditQueue))]
-  private void AddFiles()
+  private async Task AddFilesAsync()
   {
-    var files = _filePicker.PickFiles();
+    var files = await _filePicker.PickFilesAsync();
     if (files.Count > 0)
     {
       AddPaths(files);
@@ -81,9 +81,9 @@ public sealed partial class QueueViewModel : ObservableObject, IDisposable
   }
 
   [RelayCommand(CanExecute = nameof(CanEditQueue))]
-  private void AddFolder()
+  private async Task AddFolderAsync()
   {
-    var folder = _filePicker.PickFolder("Выберите папку со звуками");
+    var folder = await _filePicker.PickFolderAsync("Выберите папку со звуками");
     if (folder is not null)
     {
       AddPaths(new[] { folder });

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using GoldsrcSoundConverter.Core.Ffmpeg;
+using GoldsrcSoundConverter.Core.Models;
 
 namespace GoldsrcSoundConverter.Core.Audio;
 
@@ -22,9 +23,14 @@ public static class PeakNormalizer
     TimeSpan outputDuration,
     double targetDb,
     double maxGainDb,
+    AudioEffects? effects = null,
     CancellationToken cancellationToken = default)
   {
-    var arguments = FfmpegArguments.BuildMeasureVolume(inputPath, trimStart, outputDuration);
+    var arguments = FfmpegArguments.BuildMeasureVolume(
+      inputPath,
+      trimStart,
+      outputDuration,
+      effects);
     var result = await processRunner
       .RunAsync(ffmpegPath, arguments, cancellationToken: cancellationToken)
       .ConfigureAwait(false);

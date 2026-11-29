@@ -31,6 +31,8 @@ public interface IPlaybackCoordinator
 
   void Stop();
 
+  void Seek(QueueItemViewModel item, double seconds);
+
   string SetTrimStart(QueueItemViewModel item);
 
   string SetTrimEnd(QueueItemViewModel item);

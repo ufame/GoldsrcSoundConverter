@@ -99,9 +99,9 @@ public sealed partial class SettingsViewModel : ObservableObject
   }
 
   [RelayCommand]
-  private void BrowseOutputDirectory()
+  private async Task BrowseOutputDirectoryAsync()
   {
-    var folder = _filePicker.PickFolder("Папка для результатов", OutputDirectory);
+    var folder = await _filePicker.PickFolderAsync("Папка для результатов", OutputDirectory);
     if (folder is not null)
     {
       OutputDirectory = folder;

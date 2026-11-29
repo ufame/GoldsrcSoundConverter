@@ -11,7 +11,7 @@ public sealed class ConversionPlanner : IConversionPlanner
 {
   public IReadOnlyList<ConversionJob> Plan(IReadOnlyList<ConversionJob> jobs, ConversionOptions options)
   {
-    var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    var reserved = new HashSet<string>(PathSemantics.Comparer);
     var planned = new List<ConversionJob>(jobs.Count);
 
     foreach (var job in jobs)

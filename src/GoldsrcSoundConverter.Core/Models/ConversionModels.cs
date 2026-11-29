@@ -16,9 +16,12 @@ public sealed record ConversionJob(
   string SourcePath,
   string? SourceRoot,
   TimeSpan? TrimStart,
-  TimeSpan? TrimEnd)
+  TimeSpan? TrimEnd,
+  AudioEffects? Effects = null)
 {
   public string? OutputPath { get; init; }
+
+  public AudioEffects EffectiveEffects => Effects ?? AudioEffects.None;
 }
 
 public sealed record ConversionProgress(
@@ -41,7 +44,8 @@ public sealed record ConversionWorkItem(
   string? SourceRoot,
   TimeSpan? TrimStart,
   TimeSpan? TrimEnd,
-  AudioInfo? KnownInfo);
+  AudioInfo? KnownInfo,
+  AudioEffects? Effects = null);
 
 public sealed record ProbeResult(Guid Id, AudioInfo Info);
 

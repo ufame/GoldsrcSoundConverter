@@ -5,13 +5,16 @@ namespace GoldsrcSoundConverter.Core.Ffmpeg;
 
 public static class FfmpegArguments
 {
+  private const int PitchProcessingSampleRate = 48000;
+
   public static IReadOnlyList<string> BuildConvert(
     string inputPath,
     string outputPath,
     ConversionOptions options,
     double? normalizeGainDb,
     TimeSpan trimStart,
-    TimeSpan outputDuration)
+    TimeSpan outputDuration,
+    AudioEffects? effects = null)
   {
     var args = new List<string>
     {
@@ -41,10 +44,16 @@ public static class FfmpegArguments
       args.Add(Seconds(outputDuration.TotalSeconds));
     }
 
-    if (normalizeGainDb is > 0)
+    var filter = BuildFilter(
+      outputDuration,
+      (effects ?? AudioEffects.None).Validate(),
+      normalizeGainDb,
+      includeFades: true);
+
+    if (filter is not null)
     {
       args.Add("-af");
-      args.Add(FormattableString.Invariant($"volume={normalizeGainDb.Value.ToString("+0.00;-0.00;0", CultureInfo.InvariantCulture)}dB"));
+      args.Add(filter);
     }
 
     args.Add("-ar");
@@ -80,7 +89,8 @@ public static class FfmpegArguments
   public static IReadOnlyList<string> BuildMeasureVolume(
     string inputPath,
     TimeSpan trimStart,
-    TimeSpan outputDuration)
+    TimeSpan outputDuration,
+    AudioEffects? effects = null)
   {
     var args = new List<string>
     {
@@ -107,8 +117,14 @@ public static class FfmpegArguments
       args.Add(Seconds(outputDuration.TotalSeconds));
     }
 
+    var pitchFilter = BuildFilter(
+      outputDuration,
+      (effects ?? AudioEffects.None).Validate(),
+      normalizeGainDb: null,
+      includeFades: false);
+
     args.Add("-af");
-    args.Add("volumedetect");
+    args.Add(pitchFilter is null ? "volumedetect" : pitchFilter + ",volumedetect");
     args.Add("-f");
     args.Add("null");
     args.Add("-");
@@ -150,6 +166,52 @@ public static class FfmpegArguments
       "-map_metadata", "-1",
       outputPath,
     };
+  }
+
+  private static string? BuildFilter(
+    TimeSpan outputDuration,
+    AudioEffects effects,
+    double? normalizeGainDb,
+    bool includeFades)
+  {
+    var filters = new List<string>();
+
+    if (Math.Abs(effects.PitchSemitones) > 0.0001)
+    {
+      var ratio = Math.Pow(2, effects.PitchSemitones / 12.0);
+      filters.Add($"aresample={PitchProcessingSampleRate.ToString(CultureInfo.InvariantCulture)}");
+      filters.Add($"asetrate={Seconds(PitchProcessingSampleRate * ratio)}");
+      filters.Add($"aresample={PitchProcessingSampleRate.ToString(CultureInfo.InvariantCulture)}");
+      filters.Add($"atempo={Seconds(1.0 / ratio)}");
+    }
+
+    if (normalizeGainDb is > 0)
+    {
+      filters.Add(FormattableString.Invariant(
+        $"volume={normalizeGainDb.Value.ToString("+0.00;-0.00;0", CultureInfo.InvariantCulture)}dB"));
+    }
+
+    if (includeFades)
+    {
+      var duration = outputDuration.TotalSeconds;
+      if (duration > 0)
+      {
+        var fadeIn = Math.Clamp(effects.FadeIn.TotalSeconds, 0, duration);
+        var fadeOut = Math.Clamp(effects.FadeOut.TotalSeconds, 0, duration);
+
+        if (fadeIn > 0)
+        {
+          filters.Add($"afade=t=in:st=0:d={Seconds(fadeIn)}");
+        }
+
+        if (fadeOut > 0)
+        {
+          filters.Add($"afade=t=out:st={Seconds(Math.Max(0, duration - fadeOut))}:d={Seconds(fadeOut)}");
+        }
+      }
+    }
+
+    return filters.Count == 0 ? null : string.Join(",", filters);
   }
 
   private static string Seconds(double seconds)

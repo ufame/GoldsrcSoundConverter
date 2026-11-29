@@ -73,6 +73,21 @@ public sealed class InputFileDiscovererTests : IDisposable
     Assert.Empty(candidates);
   }
 
+  [SkippableFact]
+  public void KeepsFilesThatDifferOnlyByCaseOnCaseSensitiveFileSystem()
+  {
+    Skip.IfNot(PathSemantics.IsCaseSensitive, "Windows paths are case-insensitive.");
+
+    var root = Path.Combine(_temp.Path, "sounds");
+    Directory.CreateDirectory(root);
+    File.WriteAllText(Path.Combine(root, "Hit.wav"), "x");
+    File.WriteAllText(Path.Combine(root, "hit.wav"), "x");
+
+    var candidates = InputFileDiscoverer.Discover(new[] { root });
+
+    Assert.Equal(2, candidates.Count);
+  }
+
   [Fact]
   public void AcceptsMixedFoldersAndFiles()
   {

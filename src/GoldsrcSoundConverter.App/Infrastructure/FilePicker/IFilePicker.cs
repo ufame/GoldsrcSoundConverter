@@ -2,9 +2,9 @@ namespace GoldsrcSoundConverter.App.Infrastructure.FilePicker;
 
 public interface IFilePicker
 {
-  IReadOnlyList<string> PickFiles();
+  Task<IReadOnlyList<string>> PickFilesAsync();
 
-  string? PickFile(string title, string filter);
+  Task<string?> PickFileAsync(string title, string patterns);
 
-  string? PickFolder(string title = "Выберите папку", string? initialDirectory = null);
+  Task<string?> PickFolderAsync(string title = "Выберите папку", string? initialDirectory = null);
 }

@@ -1,27 +1,37 @@
 using System.Globalization;
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Data;
+using Avalonia.Input;
+using Avalonia.Media;
 using GoldsrcSoundConverter.Core.Audio;
 
 namespace GoldsrcSoundConverter.App.Controls;
 
-public sealed class WaveformControl : FrameworkElement
+public sealed class WaveformControl : Control
 {
   private const double HandleHitRadius = 8;
+  private const double DragThresholdPixels = 3;
+  private const double MinSelectionSeconds = 0.005;
 
-  private static readonly Brush BackgroundBrush = CreateFrozen(Color.FromRgb(0x10, 0x12, 0x15));
-  private static readonly Brush WaveBrush = CreateFrozen(Color.FromRgb(0x4F, 0xC3, 0xF7));
-  private static readonly Brush CenterLineBrush = CreateFrozen(Color.FromRgb(0x2A, 0x2E, 0x35));
-  private static readonly Brush SelectionBrush = CreateFrozen(Color.FromArgb(0x33, 0x4F, 0xC3, 0xF7));
-  private static readonly Brush SelectionBorderBrush = CreateFrozen(Color.FromRgb(0xFF, 0xB7, 0x4D));
-  private static readonly Brush PlayheadBrush = CreateFrozen(Color.FromRgb(0xFF, 0x52, 0x52));
-  private static readonly Brush BorderBrush = CreateFrozen(Color.FromRgb(0x36, 0x3D, 0x4A));
-  private static readonly Brush MutedTextBrush = CreateFrozen(Color.FromRgb(0x99, 0xA1, 0xAD));
+  private static readonly IBrush BackgroundBrush = CreateBrush(Color.FromRgb(0x10, 0x12, 0x15));
+  private static readonly IBrush WaveBrush = CreateBrush(Color.FromRgb(0x4F, 0xC3, 0xF7));
+  private static readonly IBrush CenterLineBrush = CreateBrush(Color.FromRgb(0x2A, 0x2E, 0x35));
+  private static readonly IBrush SelectionBrush = CreateBrush(Color.FromArgb(0x33, 0x4F, 0xC3, 0xF7));
+  private static readonly IBrush SelectionBorderBrush = CreateBrush(Color.FromRgb(0xFF, 0xB7, 0x4D));
+  private static readonly IBrush PlayheadBrush = CreateBrush(Color.FromRgb(0xFF, 0x52, 0x52));
+  private static readonly IBrush BorderBrush = CreateBrush(Color.FromRgb(0x36, 0x3D, 0x4A));
+  private static readonly IBrush MutedTextBrush = CreateBrush(Color.FromRgb(0x99, 0xA1, 0xAD));
+
+  private static readonly Cursor ArrowCursor = new(StandardCursorType.Arrow);
+  private static readonly Cursor ResizeCursor = new(StandardCursorType.SizeWestEast);
+  private static readonly Cursor MoveCursor = new(StandardCursorType.SizeAll);
+  private static readonly Cursor SelectCursor = new(StandardCursorType.Cross);
 
   private enum DragMode
   {
     None,
+    PendingSelect,
     Start,
     End,
     Move,
@@ -29,106 +39,122 @@ public sealed class WaveformControl : FrameworkElement
   }
 
   private DragMode _dragMode;
+  private bool _dragMoved;
   private double _dragOffset;
   private double _anchorTime;
+  private Point _pressPoint;
+  private double _pressSelectionStart;
+  private double _pressSelectionEnd;
 
-  public static readonly DependencyProperty WaveformProperty = DependencyProperty.Register(
-    nameof(Waveform),
-    typeof(WaveformData),
-    typeof(WaveformControl),
-    new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+  public static readonly StyledProperty<WaveformData?> WaveformProperty =
+    AvaloniaProperty.Register<WaveformControl, WaveformData?>(nameof(Waveform));
 
-  public static readonly DependencyProperty DurationSecondsProperty = DependencyProperty.Register(
-    nameof(DurationSeconds),
-    typeof(double),
-    typeof(WaveformControl),
-    new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+  public static readonly StyledProperty<double> DurationSecondsProperty =
+    AvaloniaProperty.Register<WaveformControl, double>(nameof(DurationSeconds));
 
-  public static readonly DependencyProperty SelectionStartSecondsProperty = DependencyProperty.Register(
-    nameof(SelectionStartSeconds),
-    typeof(double),
-    typeof(WaveformControl),
-    new FrameworkPropertyMetadata(
-      0.0,
-      FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
+  public static readonly StyledProperty<double> SelectionStartSecondsProperty =
+    AvaloniaProperty.Register<WaveformControl, double>(
+      nameof(SelectionStartSeconds),
+      defaultBindingMode: BindingMode.TwoWay);
 
-  public static readonly DependencyProperty SelectionEndSecondsProperty = DependencyProperty.Register(
-    nameof(SelectionEndSeconds),
-    typeof(double),
-    typeof(WaveformControl),
-    new FrameworkPropertyMetadata(
-      0.0,
-      FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
+  public static readonly StyledProperty<double> SelectionEndSecondsProperty =
+    AvaloniaProperty.Register<WaveformControl, double>(
+      nameof(SelectionEndSeconds),
+      defaultBindingMode: BindingMode.TwoWay);
 
-  public static readonly DependencyProperty PositionSecondsProperty = DependencyProperty.Register(
-    nameof(PositionSeconds),
-    typeof(double),
-    typeof(WaveformControl),
-    new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+  public static readonly StyledProperty<double> PositionSecondsProperty =
+    AvaloniaProperty.Register<WaveformControl, double>(nameof(PositionSeconds));
+
+  public static readonly StyledProperty<System.Windows.Input.ICommand?> SeekCommandProperty =
+    AvaloniaProperty.Register<WaveformControl, System.Windows.Input.ICommand?>(nameof(SeekCommand));
+
+  static WaveformControl()
+  {
+    AffectsRender<WaveformControl>(
+      WaveformProperty,
+      DurationSecondsProperty,
+      SelectionStartSecondsProperty,
+      SelectionEndSecondsProperty,
+      PositionSecondsProperty);
+  }
 
   public WaveformData? Waveform
   {
-    get => (WaveformData?)GetValue(WaveformProperty);
+    get => GetValue(WaveformProperty);
     set => SetValue(WaveformProperty, value);
   }
 
   public double DurationSeconds
   {
-    get => (double)GetValue(DurationSecondsProperty);
+    get => GetValue(DurationSecondsProperty);
     set => SetValue(DurationSecondsProperty, value);
   }
 
   public double SelectionStartSeconds
   {
-    get => (double)GetValue(SelectionStartSecondsProperty);
+    get => GetValue(SelectionStartSecondsProperty);
     set => SetValue(SelectionStartSecondsProperty, value);
   }
 
   public double SelectionEndSeconds
   {
-    get => (double)GetValue(SelectionEndSecondsProperty);
+    get => GetValue(SelectionEndSecondsProperty);
     set => SetValue(SelectionEndSecondsProperty, value);
   }
 
   public double PositionSeconds
   {
-    get => (double)GetValue(PositionSecondsProperty);
+    get => GetValue(PositionSecondsProperty);
     set => SetValue(PositionSecondsProperty, value);
+  }
+
+  public System.Windows.Input.ICommand? SeekCommand
+  {
+    get => GetValue(SeekCommandProperty);
+    set => SetValue(SeekCommandProperty, value);
   }
 
   private double EffectiveDuration => DurationSeconds > 0
     ? DurationSeconds
     : Waveform?.Duration.TotalSeconds ?? 0;
 
-  protected override void OnRender(DrawingContext drawingContext)
+  public override void Render(DrawingContext context)
   {
-    var width = ActualWidth;
-    var height = ActualHeight;
+    base.Render(context);
+
+    var width = Bounds.Width;
+    var height = Bounds.Height;
     if (width <= 1 || height <= 1)
     {
       return;
     }
 
-    drawingContext.DrawRectangle(BackgroundBrush, new Pen(BorderBrush, 1), new Rect(0, 0, width, height));
+    context.DrawRectangle(BackgroundBrush, new Pen(BorderBrush, 1), new Rect(0, 0, width, height));
 
     var duration = EffectiveDuration;
     if (Waveform is null || duration <= 0)
     {
-      DrawPlaceholder(drawingContext, width, height);
+      DrawPlaceholder(context, width, height);
       return;
     }
 
     var middle = height / 2;
-    drawingContext.DrawLine(new Pen(CenterLineBrush, 1), new Point(0, middle), new Point(width, middle));
+    context.DrawLine(new Pen(CenterLineBrush, 1), new Point(0, middle), new Point(width, middle));
 
-    DrawWaveform(drawingContext, width, height);
-    DrawSelection(drawingContext, width, height, duration);
-    DrawPlayhead(drawingContext, width, height, duration);
+    DrawWaveform(context, width, height);
+    DrawSelection(context, width, height, duration);
+    DrawPlayhead(context, width, height, duration);
   }
 
-  protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+  protected override void OnPointerPressed(PointerPressedEventArgs e)
   {
-    base.OnMouseLeftButtonDown(e);
+    base.OnPointerPressed(e);
+
+    var point = e.GetCurrentPoint(this);
+    if (!point.Properties.IsLeftButtonPressed)
+    {
+      return;
+    }
 
     var duration = EffectiveDuration;
     if (Waveform is null || duration <= 0)
@@ -136,16 +162,25 @@ public sealed class WaveformControl : FrameworkElement
       return;
     }
 
-    var x = e.GetPosition(this).X;
+    var position = e.GetPosition(this);
+    var x = position.X;
     var time = TimeAt(x, duration);
 
     if (e.ClickCount == 2)
     {
+      _dragMode = DragMode.None;
+      _dragMoved = false;
       SelectionStartSeconds = 0;
       SelectionEndSeconds = duration;
       InvalidateVisual();
+      e.Handled = true;
       return;
     }
+
+    _pressPoint = position;
+    _pressSelectionStart = SelectionStartSeconds;
+    _pressSelectionEnd = SelectionEndSeconds;
+    _dragMoved = false;
 
     var startX = TimeToX(SelectionStartSeconds, duration);
     var endX = TimeToX(SelectionEndSeconds, duration);
@@ -166,35 +201,63 @@ public sealed class WaveformControl : FrameworkElement
     }
     else
     {
-      _dragMode = DragMode.Select;
+      _dragMode = DragMode.PendingSelect;
       _anchorTime = time;
-      SelectionStartSeconds = time;
-      SelectionEndSeconds = time;
     }
 
-    CaptureMouse();
+    e.Pointer.Capture(this);
     e.Handled = true;
   }
 
-  protected override void OnMouseMove(MouseEventArgs e)
+  protected override void OnPointerMoved(PointerEventArgs e)
   {
-    base.OnMouseMove(e);
+    base.OnPointerMoved(e);
 
     var duration = EffectiveDuration;
-    if (!IsMouseCaptured || duration <= 0)
+    if (duration <= 0)
     {
       return;
     }
 
-    var time = TimeAt(e.GetPosition(this).X, duration);
+    var position = e.GetPosition(this);
+    if (!ReferenceEquals(e.Pointer.Captured, this))
+    {
+      UpdateCursor(position, duration);
+      return;
+    }
+
+    if (_dragMode == DragMode.None)
+    {
+      return;
+    }
+
+    if (!_dragMoved)
+    {
+      if (Math.Abs(position.X - _pressPoint.X) < DragThresholdPixels)
+      {
+        return;
+      }
+
+      _dragMoved = true;
+      if (_dragMode == DragMode.PendingSelect)
+      {
+        _dragMode = DragMode.Select;
+        _anchorTime = TimeAt(_pressPoint.X, duration);
+      }
+    }
+
+    var time = TimeAt(position.X, duration);
 
     switch (_dragMode)
     {
       case DragMode.Start:
-        SelectionStartSeconds = Math.Min(time, SelectionEndSeconds);
+        SelectionStartSeconds = Math.Clamp(time, 0, Math.Max(0, SelectionEndSeconds - MinSelectionSeconds));
         break;
       case DragMode.End:
-        SelectionEndSeconds = Math.Max(time, SelectionStartSeconds);
+        SelectionEndSeconds = Math.Clamp(
+          time,
+          Math.Min(duration, SelectionStartSeconds + MinSelectionSeconds),
+          duration);
         break;
       case DragMode.Move:
       {
@@ -222,12 +285,84 @@ public sealed class WaveformControl : FrameworkElement
     InvalidateVisual();
   }
 
-  protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+  protected override void OnPointerReleased(PointerReleasedEventArgs e)
   {
-    base.OnMouseLeftButtonUp(e);
+    base.OnPointerReleased(e);
+
+    if (e.InitialPressMouseButton != MouseButton.Left)
+    {
+      return;
+    }
+
+    var mode = _dragMode;
     _dragMode = DragMode.None;
-    ReleaseMouseCapture();
+    e.Pointer.Capture(null);
+
+    if (mode == DragMode.None)
+    {
+      return;
+    }
+
+    if (!_dragMoved)
+    {
+      // A plain click only moves the cursor; the trim range stays untouched.
+      SeekTo(TimeAt(e.GetPosition(this).X, EffectiveDuration));
+    }
+    else if (mode == DragMode.Select
+      && SelectionEndSeconds - SelectionStartSeconds < MinSelectionSeconds)
+    {
+      // A micro-drag must not leave an invalid (zero-length) trim range.
+      SelectionStartSeconds = _pressSelectionStart;
+      SelectionEndSeconds = _pressSelectionEnd;
+    }
+
     InvalidateVisual();
+  }
+
+  protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+  {
+    _dragMode = DragMode.None;
+    _dragMoved = false;
+    base.OnPointerCaptureLost(e);
+  }
+
+  protected override void OnPointerExited(PointerEventArgs e)
+  {
+    base.OnPointerExited(e);
+
+    if (!ReferenceEquals(e.Pointer.Captured, this))
+    {
+      Cursor = ArrowCursor;
+    }
+  }
+
+  private void SeekTo(double seconds)
+  {
+    if (SeekCommand is { } command && command.CanExecute(seconds))
+    {
+      command.Execute(seconds);
+    }
+  }
+
+  private void UpdateCursor(Point position, double duration)
+  {
+    var x = position.X;
+    var startX = TimeToX(SelectionStartSeconds, duration);
+    var endX = TimeToX(SelectionEndSeconds, duration);
+    var hasSelection = SelectionEndSeconds - SelectionStartSeconds > 0.0005;
+
+    if (Math.Abs(x - startX) <= HandleHitRadius || Math.Abs(x - endX) <= HandleHitRadius)
+    {
+      Cursor = ResizeCursor;
+    }
+    else if (hasSelection && x > Math.Min(startX, endX) && x < Math.Max(startX, endX))
+    {
+      Cursor = MoveCursor;
+    }
+    else
+    {
+      Cursor = SelectCursor;
+    }
   }
 
   private void DrawWaveform(DrawingContext drawingContext, double width, double height)
@@ -237,7 +372,6 @@ public sealed class WaveformControl : FrameworkElement
     var middle = height / 2;
     var half = Math.Max(1, (height - 10) / 2);
     var pen = new Pen(WaveBrush, 1);
-    pen.Freeze();
 
     var columns = (int)Math.Max(1, width);
     var secondsPerColumn = duration / columns;
@@ -275,17 +409,25 @@ public sealed class WaveformControl : FrameworkElement
 
     drawingContext.DrawRectangle(SelectionBrush, null, new Rect(startX, 1, endX - startX, height - 2));
     var borderPen = new Pen(SelectionBorderBrush, 2);
-    borderPen.Freeze();
 
     if (startX > 0.5)
     {
       drawingContext.DrawLine(borderPen, new Point(startX, 1), new Point(startX, height - 1));
+      DrawGrip(drawingContext, startX, height);
     }
 
     if (endX < width - 0.5)
     {
       drawingContext.DrawLine(borderPen, new Point(endX, 1), new Point(endX, height - 1));
+      DrawGrip(drawingContext, endX, height);
     }
+  }
+
+  private static void DrawGrip(DrawingContext drawingContext, double x, double height)
+  {
+    const double size = 6;
+    drawingContext.DrawRectangle(SelectionBorderBrush, null, new Rect(x - size / 2, 1, size, size));
+    drawingContext.DrawRectangle(SelectionBorderBrush, null, new Rect(x - size / 2, height - 1 - size, size, size));
   }
 
   private void DrawPlayhead(DrawingContext drawingContext, double width, double height, double duration)
@@ -297,11 +439,10 @@ public sealed class WaveformControl : FrameworkElement
 
     var x = Math.Clamp(TimeToX(PositionSeconds, duration), 0, width);
     var pen = new Pen(PlayheadBrush, 2);
-    pen.Freeze();
     drawingContext.DrawLine(pen, new Point(x, 1), new Point(x, height - 1));
   }
 
-  private void DrawPlaceholder(DrawingContext drawingContext, double width, double height)
+  private static void DrawPlaceholder(DrawingContext drawingContext, double width, double height)
   {
     var text = new FormattedText(
       "Нет данных волновой формы",
@@ -309,8 +450,7 @@ public sealed class WaveformControl : FrameworkElement
       FlowDirection.LeftToRight,
       new Typeface("Segoe UI"),
       12,
-      MutedTextBrush,
-      VisualTreeHelper.GetDpi(this).PixelsPerDip);
+      MutedTextBrush);
 
     drawingContext.DrawText(
       text,
@@ -319,18 +459,16 @@ public sealed class WaveformControl : FrameworkElement
 
   private double TimeAt(double x, double duration)
   {
-    return ActualWidth <= 0 ? 0 : Math.Clamp(x / ActualWidth * duration, 0, duration);
+    return Bounds.Width <= 0 ? 0 : Math.Clamp(x / Bounds.Width * duration, 0, duration);
   }
 
   private double TimeToX(double seconds, double duration)
   {
-    return duration <= 0 ? 0 : seconds / duration * ActualWidth;
+    return duration <= 0 ? 0 : seconds / duration * Bounds.Width;
   }
 
-  private static SolidColorBrush CreateFrozen(Color color)
+  private static SolidColorBrush CreateBrush(Color color)
   {
-    var brush = new SolidColorBrush(color);
-    brush.Freeze();
-    return brush;
+    return new SolidColorBrush(color);
   }
 }

@@ -275,9 +275,9 @@ public sealed partial class ConversionViewModel : ObservableObject, IDisposable
   }
 
   [RelayCommand]
-  private void BrowseFfmpeg()
+  private async Task BrowseFfmpegAsync()
   {
-    var file = _filePicker.PickFile("Выберите ffmpeg.exe", "ffmpeg.exe|ffmpeg.exe|Все файлы|*.*");
+    var file = await _filePicker.PickFileAsync("Выберите ffmpeg", "ffmpeg;ffmpeg.exe");
     if (file is not null)
     {
       FfmpegCustomPath = file;

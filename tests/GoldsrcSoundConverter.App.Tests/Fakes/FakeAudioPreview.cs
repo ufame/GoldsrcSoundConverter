@@ -24,6 +24,8 @@ public sealed class FakeAudioPreview : IAudioPreview
 
   public int StopCount { get; private set; }
 
+  public List<(TimeSpan Start, TimeSpan End)> Ranges { get; } = new();
+
   public event EventHandler? PlaybackStopped;
 
   public void Load(string path)
@@ -37,6 +39,13 @@ public sealed class FakeAudioPreview : IAudioPreview
   {
     IsPlaying = true;
     PlayCount++;
+  }
+
+  public void PlayRange(TimeSpan start, TimeSpan end)
+  {
+    Ranges.Add((start, end));
+    Position = start;
+    IsPlaying = true;
   }
 
   public void Pause()

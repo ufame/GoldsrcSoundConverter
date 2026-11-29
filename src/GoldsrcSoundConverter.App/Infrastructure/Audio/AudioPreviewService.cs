@@ -1,111 +1,342 @@
+using Avalonia.Threading;
 using GoldsrcSoundConverter.Core.Audio;
-using NAudio.Wave;
+using GoldsrcSoundConverter.Core.Files;
+using SoundFlow.Abstracts;
+using SoundFlow.Abstracts.Devices;
+using SoundFlow.Backends.MiniAudio;
+using SoundFlow.Components;
+using SoundFlow.Enums;
+using SoundFlow.Providers;
+using SoundFlow.Structs;
 
 namespace GoldsrcSoundConverter.App.Infrastructure.Audio;
 
 public sealed class AudioPreviewService : IAudioPreview
 {
-  private WaveOut? _output;
-  private AudioFileReader? _reader;
+  /// <summary>
+  /// One format for the device, decoder and player. SoundFlow passes the device
+  /// channel count into every player, so a provider that keeps the source format
+  /// (for example mono 22050 Hz) would be consumed at the wrong rate and pitch.
+  /// </summary>
+  private static readonly AudioFormat PlaybackFormat = AudioFormat.Dvd;
+
+  private readonly object _gate = new();
+
+  private MiniAudioEngine? _engine;
+  private AudioPlaybackDevice? _device;
+  private Stream? _stream;
+  private StreamDataProvider? _source;
+  private RangeLimitedDataProvider? _range;
+  private SoundPlayer? _player;
   private string? _path;
+
+  private TimeSpan _position;
+  private TimeSpan _sourceDuration;
+  private TimeSpan? _rangeStart;
+  private TimeSpan? _rangeEnd;
+  private double _volume = 1;
+  private bool _disposed;
 
   public event EventHandler? PlaybackStopped;
 
-  public string? CurrentPath => _path;
+  public bool HasTrack => _player is not null;
 
-  public bool IsPlaying => _output?.PlaybackState == PlaybackState.Playing;
+  public bool IsPlaying => _player?.State == PlaybackState.Playing;
 
-  public bool HasTrack => _reader is not null;
+  public TimeSpan TotalTime
+  {
+    get
+    {
+      if (_sourceDuration > TimeSpan.Zero)
+      {
+        return _sourceDuration;
+      }
 
-  public TimeSpan TotalTime => _reader?.TotalTime ?? TimeSpan.Zero;
+      var duration = _player?.Duration ?? 0;
+      return duration > 0 ? TimeSpan.FromSeconds(duration) : TimeSpan.Zero;
+    }
+  }
 
   public TimeSpan Position
   {
-    get => _reader?.CurrentTime ?? TimeSpan.Zero;
+    get
+    {
+      if (_player is not null && _player.State == PlaybackState.Playing)
+      {
+        _position = Clamp(TimeSpan.FromSeconds(_player.Time));
+      }
+
+      return _position;
+    }
     set
     {
-      if (_reader is null)
+      var target = Clamp(value);
+      _position = target;
+
+      if (_player is null || _range is null)
       {
         return;
       }
 
-      _reader.CurrentTime = value < TimeSpan.Zero
-        ? TimeSpan.Zero
-        : value > _reader.TotalTime ? _reader.TotalTime : value;
+      if (_rangeStart is { } start
+        && _rangeEnd is { } end
+        && target >= start
+        && target < end)
+      {
+        _rangeStart = target;
+        _range.SetLimit(end - target);
+      }
+      else
+      {
+        _rangeStart = null;
+        _rangeEnd = null;
+        _range.ClearLimit();
+      }
+
+      _player.Seek(target);
     }
   }
 
   public double Volume
   {
-    get => _reader?.Volume ?? 1.0;
+    get => _volume;
     set
     {
-      if (_reader is not null)
+      _volume = Math.Clamp(value, 0, 1);
+      if (_player is not null)
       {
-        _reader.Volume = (float)Math.Clamp(value, 0, 1);
+        _player.Volume = (float)_volume;
       }
     }
   }
 
   public void Load(string path)
   {
-    if (string.Equals(_path, path, StringComparison.OrdinalIgnoreCase) && _reader is not null)
+    lock (_gate)
     {
-      return;
-    }
+      ThrowIfDisposed();
 
-    Unload();
-    _reader = new AudioFileReader(path);
-    _output = new WaveOut
-    {
-      BufferMilliseconds = 100,
-      NumberOfBuffers = 3,
-    };
-    _output.Init(_reader);
-    _output.PlaybackStopped += (_, _) => PlaybackStopped?.Invoke(this, EventArgs.Empty);
-    _path = path;
+      if (PathSemantics.AreEqual(_path, path) && _player is not null)
+      {
+        return;
+      }
+
+      UnloadCore();
+      EnsureEngine();
+
+      _stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+      _source = new StreamDataProvider(_engine!, PlaybackFormat, _stream);
+
+      // StreamDataProvider.Length mixes source metadata with the target decoder
+      // length. The source duration is in source units and stays correct while
+      // the decoder resamples high-rate files down to the playback format.
+      _sourceDuration = _source.FormatInfo?.Duration ?? TimeSpan.Zero;
+
+      _range = new RangeLimitedDataProvider(_source, PlaybackFormat.Channels);
+      _player = new SoundPlayer(_engine!, PlaybackFormat, _range)
+      {
+        Volume = (float)_volume,
+      };
+      _player.PlaybackEnded += OnPlaybackEnded;
+
+      var device = _device!;
+      device.MasterMixer.AddComponent(_player);
+      device.Start();
+
+      _path = path;
+      _position = TimeSpan.Zero;
+      _rangeStart = null;
+      _rangeEnd = null;
+    }
   }
 
   public void Play()
   {
-    _output?.Play();
+    lock (_gate)
+    {
+      if (_player is null)
+      {
+        return;
+      }
+
+      if (TotalTime > TimeSpan.Zero && _position >= TotalTime - TimeSpan.FromMilliseconds(20))
+      {
+        _position = TimeSpan.Zero;
+        _rangeStart = null;
+        _rangeEnd = null;
+        _range?.ClearLimit();
+        _player.Seek(TimeSpan.Zero);
+      }
+
+      _player.Play();
+    }
+  }
+
+  public void PlayRange(TimeSpan start, TimeSpan end)
+  {
+    lock (_gate)
+    {
+      if (_player is null || _range is null)
+      {
+        return;
+      }
+
+      var from = Clamp(start);
+      var to = Clamp(end);
+      if (to <= from)
+      {
+        return;
+      }
+
+      _rangeStart = from;
+      _rangeEnd = to;
+      _range.SetLimit(to - from);
+      _position = from;
+      _player.Seek(from);
+      _player.Play();
+    }
   }
 
   public void Pause()
   {
-    _output?.Pause();
+    lock (_gate)
+    {
+      if (_player is null)
+      {
+        return;
+      }
+
+      _position = Clamp(TimeSpan.FromSeconds(_player.Time));
+      _player.Pause();
+    }
   }
 
   public void Stop()
   {
-    if (_output is null)
+    lock (_gate)
     {
-      return;
-    }
+      if (_player is null)
+      {
+        return;
+      }
 
-    _output.Stop();
-    if (_reader is not null)
-    {
-      _reader.CurrentTime = TimeSpan.Zero;
+      _player.Stop();
+      _range?.ClearLimit();
+      _rangeStart = null;
+      _rangeEnd = null;
+      _position = TimeSpan.Zero;
     }
   }
 
   public void Unload()
   {
-    if (_output is not null)
+    lock (_gate)
     {
-      _output.Stop();
-      _output.Dispose();
-      _output = null;
+      UnloadCore();
     }
-
-    _reader?.Dispose();
-    _reader = null;
-    _path = null;
   }
 
   public void Dispose()
   {
-    Unload();
+    lock (_gate)
+    {
+      if (_disposed)
+      {
+        return;
+      }
+
+      UnloadCore();
+      _device?.Dispose();
+      _engine?.Dispose();
+      _device = null;
+      _engine = null;
+      _disposed = true;
+    }
+  }
+
+  private void EnsureEngine()
+  {
+    if (_engine is not null)
+    {
+      return;
+    }
+
+    _engine = new MiniAudioEngine();
+    _engine.UpdateAudioDevicesInfo();
+    _device = _engine.InitializePlaybackDevice(null, PlaybackFormat);
+  }
+
+  private void UnloadCore()
+  {
+    if (_player is not null)
+    {
+      _player.PlaybackEnded -= OnPlaybackEnded;
+      _device?.MasterMixer.RemoveComponent(_player);
+      _player.Dispose();
+      _player = null;
+    }
+
+    _range?.Dispose();
+    _range = null;
+    _source = null;
+
+    _stream?.Dispose();
+    _stream = null;
+
+    _path = null;
+    _position = TimeSpan.Zero;
+    _sourceDuration = TimeSpan.Zero;
+    _rangeStart = null;
+    _rangeEnd = null;
+  }
+
+  private void OnPlaybackEnded(object? sender, EventArgs e)
+  {
+    TimeSpan end;
+    lock (_gate)
+    {
+      end = _rangeEnd ?? TotalTime;
+      _range?.ClearLimit();
+      _rangeStart = null;
+      _rangeEnd = null;
+      _position = end;
+    }
+
+    RaisePlaybackStopped();
+  }
+
+  private void RaisePlaybackStopped()
+  {
+    try
+    {
+      if (Dispatcher.UIThread.CheckAccess())
+      {
+        PlaybackStopped?.Invoke(this, EventArgs.Empty);
+      }
+      else
+      {
+        Dispatcher.UIThread.Post(() => PlaybackStopped?.Invoke(this, EventArgs.Empty));
+      }
+    }
+    catch (InvalidOperationException)
+    {
+      PlaybackStopped?.Invoke(this, EventArgs.Empty);
+    }
+  }
+
+  private TimeSpan Clamp(TimeSpan value)
+  {
+    if (value < TimeSpan.Zero)
+    {
+      return TimeSpan.Zero;
+    }
+
+    var total = TotalTime;
+    return total > TimeSpan.Zero && value > total ? total : value;
+  }
+
+  private void ThrowIfDisposed()
+  {
+    ObjectDisposedException.ThrowIf(_disposed, this);
   }
 }

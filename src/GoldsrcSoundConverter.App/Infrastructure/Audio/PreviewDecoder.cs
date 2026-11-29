@@ -8,7 +8,7 @@ public static class PreviewDecoder
 {
   public static bool CanPlayDirectly(string path)
   {
-    return Path.GetExtension(path).ToLowerInvariant() is ".wav" or ".mp3" or ".aif" or ".aiff";
+    return Path.GetExtension(path).ToLowerInvariant() is ".wav" or ".mp3";
   }
 
   public static async Task<string> EnsurePlayableAsync(

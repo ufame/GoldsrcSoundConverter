@@ -15,8 +15,9 @@ public static class ServiceCollectionExtensions
   public static IServiceCollection AddGoldsrcSoundConverter(this IServiceCollection services)
   {
     services.AddSingleton<ISettingsStore>(new SettingsStore());
-    services.AddSingleton<IFilePicker, WpfFilePicker>();
-    services.AddSingleton<IFolderLauncher, WindowsFolderLauncher>();
+    services.AddSingleton<TopLevelAccessor>();
+    services.AddSingleton<IFilePicker, AvaloniaFilePicker>();
+    services.AddSingleton<IFolderLauncher, PlatformFolderLauncher>();
     services.AddSingleton<IProcessRunner, ProcessRunner>();
     services.AddSingleton<FfmpegBootstrapper>();
     services.AddSingleton<IConversionService, ConversionService>();

@@ -6,6 +6,8 @@ namespace GoldsrcSoundConverter.App.Services;
 
 public sealed class PlaybackCoordinator : IPlaybackCoordinator
 {
+  private const double MinTrimSeconds = 0.01;
+
   private readonly IPlaybackController _playback;
   private readonly ILogBuffer _log;
 
@@ -55,8 +57,10 @@ public sealed class PlaybackCoordinator : IPlaybackCoordinator
     QueueItemViewModel item,
     IProgress<BootstrapProgress>? bootstrapProgress)
   {
-    if (item.TrimEndSeconds - item.TrimStartSeconds <= 0.01)
+    var (start, end) = ResolveSelection(item);
+    if (end - start <= 0.01)
     {
+      // Duration is not known yet (no probe or waveform); fall back to regular playback.
       return await PlayAsync(item, bootstrapProgress).ConfigureAwait(true);
     }
 
@@ -66,7 +70,7 @@ public sealed class PlaybackCoordinator : IPlaybackCoordinator
       return prepared;
     }
 
-    _playback.PlaySelection(item.TrimStartSeconds, item.TrimEndSeconds);
+    _playback.PlaySelection(start, end);
     return PlaybackResult.Ok;
   }
 
@@ -102,16 +106,30 @@ public sealed class PlaybackCoordinator : IPlaybackCoordinator
     _playback.Stop();
   }
 
+  public void Seek(QueueItemViewModel item, double seconds)
+  {
+    _playback.Seek(item.SourcePath, seconds);
+  }
+
   public string SetTrimStart(QueueItemViewModel item)
   {
-    item.TrimStartSeconds = Math.Min(PositionSeconds, item.TrimEndSeconds);
-    return "Начало обрезки: " + TimeText.Format(item.TrimStartSeconds);
+    var upper = item.TrimEndSeconds > 0
+      ? Math.Max(0, item.TrimEndSeconds - MinTrimSeconds)
+      : item.DurationSeconds;
+    var value = upper > 0
+      ? Math.Clamp(PositionSeconds, 0, upper)
+      : Math.Max(0, PositionSeconds);
+    item.TrimStartSeconds = value;
+    return "Начало обрезки: " + TimeText.Format(value);
   }
 
   public string SetTrimEnd(QueueItemViewModel item)
   {
-    item.TrimEndSeconds = Math.Max(PositionSeconds, item.TrimStartSeconds);
-    return "Конец обрезки: " + TimeText.Format(item.TrimEndSeconds);
+    var lower = Math.Max(0, item.TrimStartSeconds) + MinTrimSeconds;
+    var upper = item.DurationSeconds > 0 ? item.DurationSeconds : double.MaxValue;
+    var value = Math.Clamp(PositionSeconds, Math.Min(lower, upper), upper);
+    item.TrimEndSeconds = value;
+    return "Конец обрезки: " + TimeText.Format(value);
   }
 
   public string ResetTrim(QueueItemViewModel item)
@@ -119,6 +137,21 @@ public sealed class PlaybackCoordinator : IPlaybackCoordinator
     item.TrimStartSeconds = 0;
     item.TrimEndSeconds = item.DurationSeconds;
     return "Обрезка сброшена";
+  }
+
+  private static (double Start, double End) ResolveSelection(QueueItemViewModel item)
+  {
+    var duration = item.DurationSeconds;
+    var start = Math.Max(0, item.TrimStartSeconds);
+    var end = item.TrimEndSeconds > start ? item.TrimEndSeconds : duration;
+
+    if (duration > 0)
+    {
+      end = Math.Min(end, duration);
+      start = Math.Min(start, Math.Max(0, end - MinTrimSeconds));
+    }
+
+    return (start, end);
   }
 
   private async Task<PlaybackResult> PrepareAsync(

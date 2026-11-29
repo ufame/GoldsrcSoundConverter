@@ -93,6 +93,55 @@ public sealed class PlaybackCoordinatorTests : IDisposable
   }
 
   [Fact]
+  public async Task PlaySelectionUsesWholeFileWhenDurationIsKnown()
+  {
+    var coordinator = CreateCoordinator();
+    var item = Item();
+    item.Info = new AudioInfo(
+      @"C:\in\clip.ogg", "ogg", "vorbis", TimeSpan.FromSeconds(12), 44100, 2, 128000, 1000);
+    item.TrimStartSeconds = 0;
+    item.TrimEndSeconds = 12;
+
+    var result = await coordinator.PlaySelectionAsync(item, null);
+
+    Assert.True(result.Success);
+    var selection = Assert.Single(_playback.Selections);
+    Assert.Equal(0, selection.Start, 3);
+    Assert.Equal(12, selection.End, 3);
+  }
+
+  [Fact]
+  public async Task PlaySelectionClampsToKnownDuration()
+  {
+    var coordinator = CreateCoordinator();
+    var item = Item();
+    item.Info = new AudioInfo(
+      @"C:\in\clip.ogg", "ogg", "vorbis", TimeSpan.FromSeconds(8), 44100, 2, 128000, 1000);
+    item.TrimStartSeconds = 1;
+    item.TrimEndSeconds = 99;
+
+    var result = await coordinator.PlaySelectionAsync(item, null);
+
+    Assert.True(result.Success);
+    var selection = Assert.Single(_playback.Selections);
+    Assert.Equal(1, selection.Start, 3);
+    Assert.Equal(8, selection.End, 3);
+  }
+
+  [Fact]
+  public void SeekForwardsItemSourceAndPosition()
+  {
+    var coordinator = CreateCoordinator();
+    var item = Item();
+
+    coordinator.Seek(item, 4.2);
+
+    var seek = Assert.Single(_playback.Seeks);
+    Assert.Equal(item.SourcePath, seek.SourcePath);
+    Assert.Equal(4.2, seek.Seconds, 3);
+  }
+
+  [Fact]
   public async Task PreviewResultRendersAndPlays()
   {
     var coordinator = CreateCoordinator();

@@ -95,9 +95,6 @@ public static class OutputPathResolver
 
   private static bool PathsEqual(string first, string second)
   {
-    return string.Equals(
-      Path.GetFullPath(first),
-      Path.GetFullPath(second),
-      StringComparison.OrdinalIgnoreCase);
+    return PathSemantics.AreEqual(Path.GetFullPath(first), Path.GetFullPath(second));
   }
 }

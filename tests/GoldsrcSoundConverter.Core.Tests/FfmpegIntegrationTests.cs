@@ -19,7 +19,7 @@ public sealed class FfmpegIntegrationTests : IDisposable
   {
     _ffprobe = _ffmpeg is null
       ? null
-      : Path.Combine(Path.GetDirectoryName(_ffmpeg)!, "ffprobe.exe");
+      : Path.Combine(Path.GetDirectoryName(_ffmpeg)!, FfmpegBootstrapper.FfprobeFileName);
   }
 
   public void Dispose()
@@ -131,6 +131,48 @@ public sealed class FfmpegIntegrationTests : IDisposable
     Assert.True(outcome.Success, outcome.Error);
     var info = await AudioProbe.ProbeAsync(_runner, _ffprobe!, outcome.OutputPath!);
     Assert.InRange(info.Duration.TotalSeconds, 0.9, 1.1);
+  }
+
+  [SkippableFact]
+  public async Task AppliesFadeAndPitchEffects()
+  {
+    Skip.IfNot(IsAvailable(), "FFmpeg не найден — интеграционный тест пропущен.");
+
+    var source = await GenerateSineAsync("effects", 2.0);
+    var options = new ConversionOptions
+    {
+      Format = OutputAudioFormat.Wav,
+      SampleRate = 22050,
+      Channels = TargetChannels.Mono,
+      OutputDirectory = _temp.Path,
+      AsciiNames = true,
+      LowercaseNames = true,
+    };
+    var effects = new AudioEffects(
+      FadeIn: TimeSpan.FromSeconds(0.25),
+      FadeOut: TimeSpan.FromSeconds(0.25),
+      PitchSemitones: 12);
+
+    var job = new ConversionPlanner().Plan(
+      new[]
+      {
+        new ConversionJob(Guid.NewGuid(), source, null, null, null, effects),
+      },
+      options)[0];
+
+    var outcome = await new AudioConverter(_runner, _ffmpeg!, _ffprobe!).ConvertAsync(job, options, null);
+
+    Assert.True(outcome.Success, outcome.Error);
+    var info = await AudioProbe.ProbeAsync(_runner, _ffprobe!, outcome.OutputPath!);
+    Assert.InRange(info.Duration.TotalSeconds, 1.9, 2.1);
+
+    var waveform = await WaveformExtractor.ExtractAsync(_runner, _ffmpeg!, outcome.OutputPath!);
+    var first = Math.Abs(waveform.Aggregate(0, 8).Max);
+    var middle = Math.Abs(waveform.Aggregate(waveform.BucketCount / 2 - 4, waveform.BucketCount / 2 + 4).Max);
+    var last = Math.Abs(waveform.Aggregate(waveform.BucketCount - 8, waveform.BucketCount).Max);
+
+    Assert.True(first < middle * 0.5, $"Fade in не сработал: first={first}, middle={middle}");
+    Assert.True(last < middle * 0.5, $"Fade out не сработал: last={last}, middle={middle}");
   }
 
   [SkippableFact]
@@ -305,7 +347,7 @@ public sealed class FfmpegIntegrationTests : IDisposable
       Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
       "GoldsrcSoundConverter",
       "ffmpeg",
-      "ffmpeg.exe");
+      FfmpegBootstrapper.FfmpegFileName);
     if (File.Exists(local))
     {
       return local;
@@ -316,7 +358,7 @@ public sealed class FfmpegIntegrationTests : IDisposable
     {
       try
       {
-        var candidate = Path.Combine(directory.Trim(), "ffmpeg.exe");
+        var candidate = Path.Combine(directory.Trim(), FfmpegBootstrapper.FfmpegFileName);
         if (File.Exists(candidate))
         {
           return candidate;

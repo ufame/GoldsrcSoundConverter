@@ -1,4 +1,5 @@
 using GoldsrcSoundConverter.Core.Audio;
+using GoldsrcSoundConverter.Core.Files;
 
 namespace GoldsrcSoundConverter.Tests;
 
@@ -18,20 +19,27 @@ public sealed class PreviewCacheTests : IDisposable
   private string FingerprintPath => CachePath + ".meta";
 
   [Fact]
-  public void KeyIsStableAndCaseInsensitive()
+  public void KeyFollowsFileSystemCaseRules()
   {
-    var first = PreviewCache.ComputeKey(@"C:\Sounds\Voice.ogg");
-    var second = PreviewCache.ComputeKey(@"c:\sounds\voice.OGG");
+    var first = PreviewCache.ComputeKey(SourcePath);
+    var second = PreviewCache.ComputeKey(SourcePath.ToUpperInvariant());
 
-    Assert.Equal(first, second);
+    if (PathSemantics.IsCaseSensitive)
+    {
+      Assert.NotEqual(first, second);
+    }
+    else
+    {
+      Assert.Equal(first, second);
+    }
   }
 
   [Fact]
   public void KeyDiffersForDifferentPaths()
   {
     Assert.NotEqual(
-      PreviewCache.ComputeKey(@"C:\a.wav"),
-      PreviewCache.ComputeKey(@"C:\b.wav"));
+      PreviewCache.ComputeKey(Path.Combine(_temp.Path, "a.wav")),
+      PreviewCache.ComputeKey(Path.Combine(_temp.Path, "b.wav")));
   }
 
   [Fact]

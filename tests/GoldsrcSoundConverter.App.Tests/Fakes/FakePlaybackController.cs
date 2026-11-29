@@ -18,6 +18,8 @@ public sealed class FakePlaybackController : IPlaybackController
 
   public List<(double Start, double End)> Selections { get; } = new();
 
+  public List<(string SourcePath, double Seconds)> Seeks { get; } = new();
+
   public int PlayCount { get; private set; }
 
   public int PauseCount { get; private set; }
@@ -71,6 +73,12 @@ public sealed class FakePlaybackController : IPlaybackController
   {
     Selections.Add((startSeconds, endSeconds));
     IsPlaying = true;
+  }
+
+  public void Seek(string sourcePath, double seconds)
+  {
+    Seeks.Add((sourcePath, seconds));
+    PositionSeconds = seconds;
   }
 
   public void Pause()

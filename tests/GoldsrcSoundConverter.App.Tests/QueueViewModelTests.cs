@@ -22,13 +22,13 @@ public sealed class QueueViewModelTests : IDisposable
   }
 
   [Fact]
-  public void AddFilesAddsSupportedFiles()
+  public async Task AddFilesAddsSupportedFiles()
   {
     var file = CreateFile("sound.wav");
     _filePicker.FilesToPick = new[] { file };
     var vm = CreateViewModel();
 
-    vm.AddFilesCommand.Execute(null);
+    await vm.AddFilesCommand.ExecuteAsync(null);
 
     var item = Assert.Single(vm.Items);
     Assert.Equal(file, item.SourcePath);

@@ -9,8 +9,17 @@ permissions:
   contents: write
 
 jobs:
-  release:
-    runs-on: windows-latest
+  publish:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            os: windows-latest
+          - rid: linux-x64
+            os: ubuntu-latest
+
+    runs-on: ${{ matrix.os }}
 
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +33,28 @@ jobs:
         shell: pwsh
         run: |
           $version = "${{ github.ref_name }}".TrimStart('v')
-          .\publish.ps1 -Version $version -SkipTests
+          ./publish.ps1 -Version $version -SkipTests -Runtime ${{ matrix.rid }}
+
+      - name: Upload release archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.rid }}
+          path: |
+            publish/*.zip
+            publish/*.tar.gz
+          if-no-files-found: error
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download release archives
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: dist
 
       - name: Create GitHub release
         shell: pwsh
@@ -32,10 +62,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "${{ github.ref_name }}"
-          $zip = Get-ChildItem publish/GoldsrcSoundConverter-*-win-x64.zip | Select-Object -First 1
-          if (-not $zip) { throw 'Release archive not found.' }
+          $assets = Get-ChildItem dist -Recurse -File | Where-Object { $_.Name -match '\.(zip|tar\.gz)$' }
+          if ($assets.Count -eq 0) { throw 'Release archives not found.' }
+          Write-Host "Assets:"
+          $assets | ForEach-Object { Write-Host "  $($_.Name)" }
           $exists = gh release view $tag --json tagName -q .tagName 2>$null
           if (-not $exists) {
             gh release create $tag --title $tag --generate-notes
           }
-          gh release upload $tag $zip.FullName --clobber
+          $assets | ForEach-Object { gh release upload $tag $_.FullName --clobber }

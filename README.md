@@ -2,7 +2,7 @@
 
 ![Интерфейс Goldsrc Sound Converter](assets/preview.png)
 
-Утилита для Windows, которая конвертирует любые звуки и музыку в форматы,
+Утилита для Windows и Linux, которая конвертирует любые звуки и музыку в форматы,
 пригодные для воспроизведения в **Counter-Strike 1.6 / GoldSrc** (`.wav` и `.mp3`).
 
 Параметры подбираются автоматически по пресетам движка, поддерживается пакетная
@@ -11,12 +11,17 @@
 
 ## Требования
 
-- Windows 10/11.
+- Windows 10/11 или Linux x64 (glibc 2.28+, X11 или Wayland).
 - Интернет при первом запуске конвертации — программа сама скачает FFmpeg
   (фиксированная версия с проверкой SHA-256) в
-  `%LocalAppData%\GoldsrcSoundConverter\ffmpeg`. Можно вместо этого указать свой
-  `ffmpeg.exe` в настройках.
+  `%LocalAppData%\GoldsrcSoundConverter\ffmpeg` на Windows или
+  `~/.local/share/GoldsrcSoundConverter/ffmpeg` на Linux. Можно вместо этого
+  указать свой `ffmpeg` в настройках.
 - Для сборки из исходников — .NET 10 SDK.
+
+На минимальных Linux-системах нужны `libicu`, `libfontconfig1`, `libfreetype6`,
+`libx11-6`, `libxrandr2`, `libxi6`, `libgl1`, `libegl1`, `libxkbcommon0`;
+для прослушивания — ALSA или PulseAudio. На обычном Ubuntu Desktop они уже есть.
 
 ## Быстрый старт
 
@@ -47,11 +52,16 @@ MP3 пишется в **CBR** (VBR движок не поддерживает) �
 - Пакетная конвертация в несколько потоков, прогресс, ETA, отмена, журнал и
   продолжение при ошибках отдельных файлов.
 - Нормализация пика (по умолчанию цель −0.3 dBFS, ограничение усиления 24 dB).
-- Редактор: волновая форма, выделение мышью, маркеры начала/конца, воспроизведение
-  исходника и результата с обрезкой.
+- Эффекты для выбранного файла: fade in/out до 10 секунд и сдвиг тона ±12
+  полутонов с сохранением длительности. Применяются при конвертации и в
+  «▶ Результат»; «▶ Играть» проигрывает исходник без обработки.
+- Редактор: волновая форма; клик ставит курсор, протяжка выделяет диапазон, границы
+  можно тянуть мышью; прослушивание выделенного обрывается точно по его границам;
+  воспроизведение исходника и результата с обрезкой.
 - ASCII-имена (транслит кириллицы), нижний регистр, сохранение структуры папок,
   политики при совпадении имён (переименовать/перезаписать/пропустить).
-- Настройки и размер окна сохраняются в `%AppData%\GoldsrcSoundConverter\settings.json`.
+- Настройки и размер окна сохраняются в `%AppData%\GoldsrcSoundConverter\settings.json`
+  на Windows или `~/.config/GoldsrcSoundConverter/settings.json` на Linux.
 
 ## Входные форматы
 
@@ -63,10 +73,11 @@ ape, а также аудиодорожки из mp4/mkv/mov/avi/webm.
 ```powershell
 dotnet build
 dotnet test
-.\publish.ps1                 # тесты + self-contained single-file exe + zip
-.\publish.ps1 -SkipTests      # без прогона тестов
-.\publish.ps1 -Version 1.1.0  # версия без правки csproj
-.\publish.ps1 -NoZip          # только папка publish/win-x64
+.\publish.ps1                          # тесты + self-contained single-file exe + zip (win-x64)
+.\publish.ps1 -SkipTests               # без прогона тестов
+.\publish.ps1 -Version 2.0.0           # версия без правки csproj
+.\publish.ps1 -Runtime linux-x64       # Linux-бинарник + tar.gz
+.\publish.ps1 -NoZip                   # только папка publish/<rid>
 ```
 
 Результат релиза:
@@ -74,42 +85,48 @@ dotnet test
 - `publish/win-x64/GoldsrcSoundConverter.exe` — автономный (self-contained),
   .NET у пользователя не требуется; FFmpeg по-прежнему скачивается при первом
   запуске конвертации;
-- `publish/GoldsrcSoundConverter-<версия>-win-x64.zip` — этот же exe плюс
-  краткая инструкция «Как пользоваться.txt» для конечного пользователя.
+- `publish/GoldsrcSoundConverter-<версия>-win-x64.zip` — exe и инструкция
+  «Как пользоваться.txt»;
+- `publish/linux-x64/GoldsrcSoundConverter` — автономный Linux-бинарник;
+- `publish/GoldsrcSoundConverter-<версия>-linux-x64.tar.gz` — бинарник,
+  `.desktop`, иконка и `README-linux.txt`.
 
-Перед публикацией папка `publish/win-x64` полностью очищается, символы отладки
-и папки локализаций не создаются — в релиз попадает только exe и инструкция.
+Перед публикацией папка `publish/<rid>` полностью очищается, символы отладки
+и папки локализаций не создаются. Linux-бинарник в архиве имеет права `+x`.
 
 ## Архитектура
 
 ```
 Core  — бизнес-логика: AudioConverter/BatchConverter/ConversionPlanner,
-        InputFileDiscoverer, Ffmpeg-обвязка и манифест FFmpeg, настройки,
-        пресеты, волновая форма, кэш предпросмотра. Не зависит от WPF.
+        InputFileDiscoverer, Ffmpeg-обвязка и платформенный манифест FFmpeg,
+        настройки, пресеты, волновая форма, кэш предпросмотра.
+        Не зависит от UI-фреймворка.
 
-App   — WPF и платформенные интеграции:
+App   — Avalonia 12 и платформенные интеграции:
         ViewModels/{MainViewModel, QueueItemViewModel};
         Services/{ConversionService, ConversionRunController, QueueManager,
                   PlaybackCoordinator, WaveformLoader, PresetCatalog,
                   ConversionRequestFactory, LogBuffer};
-        Infrastructure/{Audio (NAudio), FilePicker, Shell};
+        Infrastructure/{Audio (SoundFlow), FilePicker (StorageProvider), Shell};
+        Controls/WaveformControl — кастомный контрол;
         Composition/ServiceCollectionExtensions — DI-композиция,
-        App.xaml.cs — Generic Host.
+        App.axaml.cs — Generic Host и Avalonia lifetime.
 
 Tests — GoldsrcSoundConverter.Core.Tests (net10.0) и
-        GoldsrcSoundConverter.App.Tests (net10.0-windows) на fake-сервисах;
+        GoldsrcSoundConverter.App.Tests (net10.0) на fake-сервисах;
         интеграционные тесты с реальным FFmpeg помечены категорией Integration
         и пропускаются, если FFmpeg недоступен.
 ```
 
 Правила зависимостей:
 
-- Core не знает про WPF, диалоги, `Application.Current` и не запускает процессы напрямую.
+- Core не знает про Avalonia, диалоги, `Application.Current` и не запускает процессы напрямую.
 - ViewModel не создаёт инфраструктуру (`new`), а получает сервисы через конструктор.
 - Application-сервисы (`ConversionService`, `ConversionRunController`) работают только с
   Core-моделями; `QueueItemViewModel` мутируют только presentation-сервисы (`QueueManager`,
   `WaveformLoader`, `QueueConversionPresenter`) и сама ViewModel.
-- UI-специфичный код (DWM-заголовок, drag&drop, автоскролл) остаётся в `MainWindow.xaml.cs`.
+- UI-специфичный код (drag&drop, автоскролл журнала, размер окна) остаётся в
+  `MainWindow.axaml.cs`; файловые диалоги идут через `StorageProvider`.
 
 ## Разработка
 
@@ -122,30 +139,39 @@ dotnet test --filter "Category=Integration"      # только интеграц
 ```
 
 Интеграционные тесты ищут FFmpeg в переменной `GSC_FFMPEG`, затем в
-`%LocalAppData%\GoldsrcSoundConverter\ffmpeg`, затем в `PATH`.
+`%LocalAppData%\GoldsrcSoundConverter\ffmpeg` (Windows) или
+`~/.local/share/GoldsrcSoundConverter/ffmpeg` (Linux), затем в `PATH`.
+На Linux CI использует FFmpeg из того же платформенного манифеста.
 
 В проекте включены `AnalysisLevel=latest-recommended` и
 `EnforceCodeStyleInBuild`; сборка должна проходить без предупреждений
 (CA1716 подавлен: имена вида `Stop` заданы контрактами).
 
+План переезда интерфейса на Avalonia и выпуска Linux-версии:
+[docs/avalonia-migration-plan.md](docs/avalonia-migration-plan.md).
+
 ## Политика FFmpeg
 
 Версия FFmpeg зафиксирована в `src/GoldsrcSoundConverter.Core/Ffmpeg/ffmpeg.manifest.json`
-(version/url/sha256), который встраивается в сборку как ресурс
-(`FfmpegManifestLoader`). Архив скачивается с GitHub-релизов gyan.dev и всегда
-проверяется по SHA-256. Обновление версии — отдельное осознанное изменение:
-version, URL и checksum меняются вместе; CI читает тот же манифест.
+(version + платформенные секции `win-x64`/`linux-x64` с url, sha256, форматом
+архива и именами бинарников). Манифест встраивается в сборку как ресурс
+(`FfmpegManifestLoader`). Windows использует zip-сборку gyan.dev, Linux —
+статическую `tar.xz` сборку FFmpeg-Builds; оба архива всегда проверяются по
+SHA-256, Linux-бинарникам выставляется `+x`. Обновление версии — отдельное
+осознанное изменение: version, URL и checksums меняются вместе; CI читает тот
+же манифест.
 
 ## Непрерывная интеграция
 
 `.github/workflows/ci.yml` на каждый push и pull request выполняет restore,
-Release-сборку и полный прогон тестов (включая интеграционные). CI скачивает ту же
-зафиксированную сборку FFmpeg, проверяет её SHA-256 и передаёт путь через
-`GSC_FFMPEG`.
+Release-сборку и полный прогон тестов (включая интеграционные) на Windows и
+Ubuntu. CI скачивает ту же зафиксированную сборку FFmpeg для своей платформы,
+проверяет SHA-256 и передаёт путь через `GSC_FFMPEG`.
 
 ## Релиз
 
-Тег вида `v1.1.0` запускает `.github/workflows/release.yml`: workflow собирает
-архив через `publish.ps1 -SkipTests` и создаёт GitHub Release с
-`GoldsrcSoundConverter-<версия>-win-x64.zip`. Локально тот же результат даёт
-`.\publish.ps1 -Version 1.1.0`.
+Тег вида `v2.0.0` запускает `.github/workflows/release.yml`: workflow собирает
+оба архива через `publish.ps1 -SkipTests -Runtime <rid>` и создаёт GitHub Release
+с `GoldsrcSoundConverter-<версия>-win-x64.zip` и
+`GoldsrcSoundConverter-<версия>-linux-x64.tar.gz`. Локально те же архивы дают
+`.\publish.ps1 -Version 2.0.0` и `.\publish.ps1 -Version 2.0.0 -Runtime linux-x64`.

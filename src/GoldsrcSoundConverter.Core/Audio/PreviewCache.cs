@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using GoldsrcSoundConverter.Core.Files;
 
 namespace GoldsrcSoundConverter.Core.Audio;
 
@@ -7,7 +8,8 @@ public static class PreviewCache
 {
   public static string ComputeKey(string sourcePath)
   {
-    var hash = SHA256.HashData(Encoding.UTF8.GetBytes(sourcePath.ToLowerInvariant()));
+    var normalized = PathSemantics.Normalize(sourcePath);
+    var hash = SHA256.HashData(Encoding.UTF8.GetBytes(normalized));
     return Convert.ToHexString(hash)[..16];
   }
 

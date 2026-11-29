@@ -1,5 +1,6 @@
 ﻿using GoldsrcSoundConverter.App.Services;
 using GoldsrcSoundConverter.App.ViewModels;
+using GoldsrcSoundConverter.Core.Models;
 using GoldsrcSoundConverter.Tests.Fakes;
 using Xunit;
 
@@ -47,6 +48,31 @@ public sealed class PlaybackViewModelTests : IDisposable
     var selection = Assert.Single(_playback.Selections);
     Assert.Equal(1.5, selection.Start, 3);
     Assert.Equal(4.0, selection.End, 3);
+  }
+
+  [Fact]
+  public void ApplyEffectsToAllCopiesSelectedValues()
+  {
+    var (vm, queue) = CreateViewModel();
+    queue.AddPaths(new[] { CreateFile("first.wav"), CreateFile("second.wav") });
+    var first = queue.Items[0];
+    var second = queue.Items[1];
+    first.FadeInSeconds = 0.5;
+    first.FadeOutSeconds = 0.25;
+    first.PitchSemitones = 2;
+    queue.SelectedItem = first;
+
+    vm.ApplyEffectsToAllCommand.Execute(null);
+
+    Assert.Equal(0.5, second.FadeInSeconds, 3);
+    Assert.Equal(0.25, second.FadeOutSeconds, 3);
+    Assert.Equal(2, second.PitchSemitones, 3);
+
+    vm.ResetEffectsCommand.Execute(null);
+
+    Assert.Equal(0, first.FadeInSeconds, 3);
+    Assert.Equal(0, first.FadeOutSeconds, 3);
+    Assert.Equal(0, first.PitchSemitones, 3);
   }
 
   [Fact]
@@ -110,6 +136,27 @@ public sealed class PlaybackViewModelTests : IDisposable
     vm.ResetTrimCommand.Execute(null);
 
     Assert.NotNull(status);
+  }
+
+  [Fact]
+  public void SeekCommandMovesCursorAndClampsToDuration()
+  {
+    var (vm, queue) = CreateViewModel();
+    queue.AddPaths(new[] { CreateFile("sound.wav") });
+    var item = queue.Items[0];
+    item.Info = new AudioInfo(
+      item.SourcePath, "wav", "pcm_s16le", TimeSpan.FromSeconds(20), 44100, 2, 1411200, 1000);
+    queue.SelectedItem = item;
+
+    vm.SeekCommand.Execute(5.5);
+
+    var seek = Assert.Single(_playback.Seeks);
+    Assert.Equal(5.5, seek.Seconds, 3);
+    Assert.Equal(5.5, vm.PlaybackPositionSeconds, 3);
+
+    vm.SeekCommand.Execute(99);
+
+    Assert.Equal(20, _playback.Seeks[1].Seconds, 3);
   }
 
   [Fact]

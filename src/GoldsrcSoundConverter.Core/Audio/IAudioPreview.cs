@@ -18,6 +18,8 @@ public interface IAudioPreview : IDisposable
 
   void Play();
 
+  void PlayRange(TimeSpan start, TimeSpan end);
+
   void Pause();
 
   void Stop();

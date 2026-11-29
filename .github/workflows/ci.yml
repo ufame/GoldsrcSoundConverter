@@ -6,7 +6,12 @@ on:
 
 jobs:
   build:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+
+    runs-on: ${{ matrix.os }}
 
     steps:
       - uses: actions/checkout@v4
@@ -26,18 +31,23 @@ jobs:
         shell: pwsh
         run: |
           $manifest = Get-Content src/GoldsrcSoundConverter.Core/Ffmpeg/ffmpeg.manifest.json -Raw | ConvertFrom-Json
-          $url = $manifest.url
-          $sha = $manifest.sha256
-          if (-not $url -or -not $sha) { throw 'Failed to read pinned FFmpeg manifest.' }
-          $archive = Join-Path $env:RUNNER_TEMP 'ffmpeg.zip'
-          Invoke-WebRequest -Uri $url -OutFile $archive
+          $key = if ($env:RUNNER_OS -eq 'Windows') { 'win-x64' } elseif ($env:RUNNER_OS -eq 'Linux') { 'linux-x64' } else { throw "Unsupported runner OS: $env:RUNNER_OS" }
+          $platform = $manifest.platforms.PSObject.Properties[$key].Value
+          if (-not $platform.url -or -not $platform.sha256) { throw 'Failed to read pinned FFmpeg manifest.' }
+          $archive = Join-Path $env:RUNNER_TEMP "ffmpeg-$($platform.archive)"
+          Invoke-WebRequest -Uri $platform.url -OutFile $archive
           $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($actual -ne $sha) { throw "FFmpeg checksum mismatch: $actual" }
+          if ($actual -ne $platform.sha256) { throw "FFmpeg checksum mismatch: $actual" }
           $destination = Join-Path $env:RUNNER_TEMP 'ffmpeg'
-          Expand-Archive -LiteralPath $archive -DestinationPath $destination -Force
-          $ffmpeg = Get-ChildItem -Path $destination -Recurse -Filter ffmpeg.exe | Select-Object -First 1
-          $ffprobe = Get-ChildItem -Path $destination -Recurse -Filter ffprobe.exe | Select-Object -First 1
-          if (-not $ffmpeg -or -not $ffprobe) { throw 'ffmpeg.exe/ffprobe.exe not found in archive.' }
+          New-Item -ItemType Directory -Path $destination -Force | Out-Null
+          if ($key -eq 'win-x64') {
+            Expand-Archive -LiteralPath $archive -DestinationPath $destination -Force
+          } else {
+            tar -xJf $archive -C $destination
+          }
+          $ffmpeg = Get-ChildItem -Path $destination -Recurse -Filter $platform.ffmpeg | Select-Object -First 1
+          $ffprobe = Get-ChildItem -Path $destination -Recurse -Filter $platform.ffprobe | Select-Object -First 1
+          if (-not $ffmpeg -or -not $ffprobe) { throw "$($platform.ffmpeg)/$($platform.ffprobe) not found in archive." }
           "GSC_FFMPEG=$($ffmpeg.FullName)" >> $env:GITHUB_ENV
 
       - name: Test

@@ -61,6 +61,21 @@ public sealed class OutputPathResolverTests : IDisposable
     Assert.Null(OutputPathResolver.Resolve(source, null, options));
   }
 
+  [SkippableFact]
+  public void CaseDifferentSourceAndTargetAreSeparateFilesOnLinux()
+  {
+    Skip.IfNot(PathSemantics.IsCaseSensitive, "Windows paths are case-insensitive.");
+
+    var source = CreateFile("Sound.wav");
+    var existing = Path.Combine(_temp.Path, "sound.wav");
+    File.WriteAllText(existing, "x");
+    var options = Options with { CollisionPolicy = CollisionPolicy.Overwrite };
+
+    var result = OutputPathResolver.Resolve(source, null, options);
+
+    Assert.Equal(existing, result);
+  }
+
   [Fact]
   public void OverwritePolicyReturnsTarget()
   {
@@ -146,7 +161,7 @@ public sealed class OutputPathResolverTests : IDisposable
   }
 
   [Fact]
-  public void RootComparisonIsCaseInsensitive()
+  public void RootComparisonFollowsFileSystemCaseRules()
   {
     var root = Path.Combine(_temp.Path, "sounds");
     var nested = Path.Combine(root, "weapons");
@@ -160,7 +175,11 @@ public sealed class OutputPathResolverTests : IDisposable
 
     var result = OutputPathResolver.Resolve(source, Path.Combine(_temp.Path, "SOUNDS"), options);
 
-    Assert.Equal(Path.Combine(output, "weapons", "shot.wav"), result);
+    var expected = PathSemantics.IsCaseSensitive
+      ? Path.Combine(output, "shot.wav")
+      : Path.Combine(output, "weapons", "shot.wav");
+
+    Assert.Equal(expected, result);
   }
 
   [Fact]

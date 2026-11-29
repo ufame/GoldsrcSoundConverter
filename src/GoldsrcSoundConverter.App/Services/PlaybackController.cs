@@ -1,6 +1,7 @@
-using System.Windows.Threading;
+using Avalonia.Threading;
 using GoldsrcSoundConverter.Core.Audio;
 using GoldsrcSoundConverter.Core.Ffmpeg;
+using GoldsrcSoundConverter.Core.Files;
 using GoldsrcSoundConverter.Core.Models;
 
 namespace GoldsrcSoundConverter.App.Services;
@@ -11,8 +12,11 @@ public sealed class PlaybackController : IPlaybackController
   private readonly IConversionService _conversionService;
   private readonly DispatcherTimer _timer;
 
-  private bool _playSelection;
-  private double? _stopAtSeconds;
+  private string? _preparedSource;
+  private double? _requestedPositionSeconds;
+  private double _resultPositionOffsetSeconds;
+  private double? _resultPositionEndSeconds;
+  private double? _resultTimelineDurationSeconds;
 
   public PlaybackController(IAudioPreview preview, IConversionService conversionService)
   {
@@ -31,9 +35,21 @@ public sealed class PlaybackController : IPlaybackController
 
   public bool IsPlaying => _preview.IsPlaying;
 
-  public double PositionSeconds => _preview.Position.TotalSeconds;
+  public double PositionSeconds
+  {
+    get
+    {
+      if (_requestedPositionSeconds is double requested)
+      {
+        return requested;
+      }
 
-  public double TotalSeconds => _preview.TotalTime.TotalSeconds;
+      var position = _resultPositionOffsetSeconds + _preview.Position.TotalSeconds;
+      return _resultPositionEndSeconds is double end ? Math.Min(position, end) : position;
+    }
+  }
+
+  public double TotalSeconds => _resultTimelineDurationSeconds ?? _preview.TotalTime.TotalSeconds;
 
   public double Volume
   {
@@ -55,11 +71,17 @@ public sealed class PlaybackController : IPlaybackController
     Action<string>? log,
     CancellationToken cancellationToken = default)
   {
+    _resultPositionOffsetSeconds = 0;
+    _resultPositionEndSeconds = null;
+    _resultTimelineDurationSeconds = null;
+
     var playable = await _conversionService
       .PreparePlayableAsync(sourcePath, bootstrapProgress, log, cancellationToken)
       .ConfigureAwait(true);
 
     _preview.Load(playable);
+    _preparedSource = sourcePath;
+    ApplyRequestedPosition();
   }
 
   public async Task PrepareResultAsync(
@@ -69,6 +91,10 @@ public sealed class PlaybackController : IPlaybackController
     Action<string>? log,
     CancellationToken cancellationToken = default)
   {
+    // The previous preview may still hold this deterministic temp output open.
+    // Release its stream before FFmpeg overwrites the file (required on Windows).
+    _preview.Unload();
+
     var outcome = await _conversionService
       .ConvertSingleAsync(item, options, bootstrapProgress, log, cancellationToken)
       .ConfigureAwait(true);
@@ -78,22 +104,42 @@ public sealed class PlaybackController : IPlaybackController
       throw new InvalidOperationException(outcome.Error ?? "Не удалось создать результат.");
     }
 
+    _requestedPositionSeconds = null;
+    _preparedSource = null;
+    _resultPositionOffsetSeconds = item.TrimStart?.TotalSeconds ?? 0;
+    _resultPositionEndSeconds = item.TrimEnd?.TotalSeconds
+      ?? item.KnownInfo?.Duration.TotalSeconds;
+    _resultTimelineDurationSeconds = item.KnownInfo?.Duration.TotalSeconds
+      ?? _resultPositionEndSeconds;
     _preview.Load(outcome.OutputPath);
   }
 
   public void Play()
   {
-    _playSelection = false;
-    _stopAtSeconds = null;
+    _requestedPositionSeconds = null;
     _preview.Play();
   }
 
   public void PlaySelection(double startSeconds, double endSeconds)
   {
-    _preview.Position = TimeSpan.FromSeconds(startSeconds);
-    _playSelection = true;
-    _stopAtSeconds = endSeconds;
-    _preview.Play();
+    _requestedPositionSeconds = null;
+    _preview.PlayRange(TimeSpan.FromSeconds(startSeconds), TimeSpan.FromSeconds(endSeconds));
+  }
+
+  public void Seek(string sourcePath, double seconds)
+  {
+    if (_preview.HasTrack && PathSemantics.AreEqual(_preparedSource, sourcePath))
+    {
+      _requestedPositionSeconds = null;
+      _preview.Position = TimeSpan.FromSeconds(seconds);
+    }
+    else
+    {
+      // The requested track is not loaded yet; remember the position until it is prepared.
+      _requestedPositionSeconds = seconds;
+    }
+
+    RaisePositionChanged();
   }
 
   public void Pause()
@@ -103,9 +149,8 @@ public sealed class PlaybackController : IPlaybackController
 
   public void Stop()
   {
+    _requestedPositionSeconds = null;
     _preview.Stop();
-    _playSelection = false;
-    _stopAtSeconds = null;
     RaisePositionChanged();
   }
 
@@ -115,23 +160,23 @@ public sealed class PlaybackController : IPlaybackController
     _preview.Dispose();
   }
 
-  private void OnTick()
+  private void ApplyRequestedPosition()
   {
-    if (!_preview.HasTrack)
+    if (_requestedPositionSeconds is not double seconds || !_preview.HasTrack)
     {
       return;
     }
 
-    if (_playSelection
-      && _stopAtSeconds is double stopAt
-      && _preview.Position.TotalSeconds >= stopAt)
-    {
-      _preview.Pause();
-      _playSelection = false;
-      _stopAtSeconds = null;
-    }
+    _requestedPositionSeconds = null;
+    _preview.Position = TimeSpan.FromSeconds(seconds);
+  }
 
-    RaisePositionChanged();
+  private void OnTick()
+  {
+    if (_preview.HasTrack)
+    {
+      RaisePositionChanged();
+    }
   }
 
   private void RaisePositionChanged()

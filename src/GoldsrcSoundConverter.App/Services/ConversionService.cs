@@ -155,7 +155,13 @@ public sealed class ConversionService : IConversionService, IDisposable
     var (ffmpeg, ffprobe) = await EnsureFfmpegAsync(bootstrapProgress, log, cancellationToken)
       .ConfigureAwait(false);
 
-    var job = new ConversionJob(item.Id, item.SourcePath, item.SourceRoot, item.TrimStart, item.TrimEnd);
+    var job = new ConversionJob(
+      item.Id,
+      item.SourcePath,
+      item.SourceRoot,
+      item.TrimStart,
+      item.TrimEnd,
+      item.Effects);
     var planned = new ConversionPlanner().Plan(new[] { job }, options)[0];
     var converter = new AudioConverter(_processRunner, ffmpeg, ffprobe);
 
@@ -188,7 +194,8 @@ public sealed class ConversionService : IConversionService, IDisposable
         item.SourcePath,
         item.SourceRoot,
         item.TrimStart,
-        item.TrimEnd))
+        item.TrimEnd,
+        item.Effects))
       .ToArray();
 
     var planned = new ConversionPlanner().Plan(jobs, options);
