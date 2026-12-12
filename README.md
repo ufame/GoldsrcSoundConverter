@@ -1,6 +1,8 @@
 # Goldsrc Sound Converter
 
-![Интерфейс Goldsrc Sound Converter](assets/preview.png)
+**Русский** · [English](README.en.md)
+
+![Интерфейс Goldsrc Sound Converter с русским языком](assets/preview.png)
 
 Утилита для Windows и Linux, которая конвертирует любые звуки и музыку в форматы,
 пригодные для воспроизведения в **Counter-Strike 1.6 / GoldSrc** (`.wav` и `.mp3`).
