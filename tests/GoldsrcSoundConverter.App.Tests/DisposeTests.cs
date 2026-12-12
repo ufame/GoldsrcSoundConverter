@@ -1,4 +1,5 @@
 ﻿using GoldsrcSoundConverter.App.Infrastructure.Audio;
+using GoldsrcSoundConverter.App.Localization;
 using GoldsrcSoundConverter.App.Services;
 using GoldsrcSoundConverter.App.ViewModels;
 using GoldsrcSoundConverter.Core.Ffmpeg;
@@ -15,6 +16,7 @@ public sealed class DisposeTests : IDisposable
   private readonly FakeConversionService _conversion = new();
   private readonly FakePlaybackController _playback = new();
   private readonly LogBuffer _log = new();
+  private readonly ILocalizationService _localization = TestLocalization.Create();
 
   public void Dispose()
   {
@@ -24,7 +26,10 @@ public sealed class DisposeTests : IDisposable
   [Fact]
   public void ConversionServiceDisposesIdempotently()
   {
-    var service = new ConversionService(new FakeProcessRunner(), new FfmpegBootstrapper(_temp.Path));
+    var service = new ConversionService(
+      new FakeProcessRunner(),
+      new FfmpegBootstrapper(_temp.Path),
+      _localization);
 
     service.Dispose();
     service.Dispose();
@@ -43,7 +48,7 @@ public sealed class DisposeTests : IDisposable
   public void PlaybackControllerDisposesPreviewIdempotently()
   {
     var preview = new FakeAudioPreview();
-    var controller = new PlaybackController(preview, _conversion);
+    var controller = new PlaybackController(preview, _conversion, _localization);
 
     controller.Dispose();
     controller.Dispose();
@@ -74,8 +79,12 @@ public sealed class DisposeTests : IDisposable
   private MainViewModel CreateViewModel()
   {
     _settings.Settings.OutputDirectory = _temp.Path;
-    var queue = new QueueManager(_conversion, _log);
-    var queueVm = new QueueViewModel(queue, _filePicker, new WaveformLoader(_conversion, _log));
+    var queue = new QueueManager(_conversion, _log, _localization);
+    var queueVm = new QueueViewModel(
+      queue,
+      _filePicker,
+      new WaveformLoader(_conversion, _log, _localization),
+      _localization);
     var outputDirectory = new OutputDirectoryProvider { Value = _temp.Path };
     var conversion = new ConversionViewModel(
       queueVm,
@@ -83,10 +92,15 @@ public sealed class DisposeTests : IDisposable
       _conversion,
       new ConversionRequestFactory(),
       new ConversionRunController(_conversion, _log),
-            _log,
-      outputDirectory);
-    var playback = new PlaybackViewModel(queueVm, conversion, new PlaybackCoordinator(_playback, _log));
-    var presets = new PresetViewModel(conversion, new PresetCatalog());
+      _log,
+      outputDirectory,
+      _localization);
+    var playback = new PlaybackViewModel(
+      queueVm,
+      conversion,
+      new PlaybackCoordinator(_playback, _log, _localization),
+      _localization);
+    var presets = new PresetViewModel(conversion, new PresetCatalog(), _localization);
     var settings = new SettingsViewModel(
       _settings,
       _filePicker,
@@ -94,7 +108,15 @@ public sealed class DisposeTests : IDisposable
       conversion,
       presets,
       _log,
-      outputDirectory);
-    return new MainViewModel(queueVm, conversion, playback, presets, settings, new LogViewModel(_log));
+      outputDirectory,
+      _localization);
+    return new MainViewModel(
+      queueVm,
+      conversion,
+      playback,
+      presets,
+      settings,
+      new LogViewModel(_log),
+      _localization);
   }
 }

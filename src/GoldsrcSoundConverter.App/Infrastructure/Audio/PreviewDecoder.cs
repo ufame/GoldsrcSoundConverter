@@ -1,4 +1,5 @@
 using System.IO;
+using GoldsrcSoundConverter.App.Localization;
 using GoldsrcSoundConverter.Core.Audio;
 using GoldsrcSoundConverter.Core.Ffmpeg;
 
@@ -44,7 +45,9 @@ public static class PreviewDecoder
 
       if (!result.Success || !File.Exists(tempPath) || new FileInfo(tempPath).Length == 0)
       {
-        throw new FfmpegException("Не удалось подготовить предпросмотр.", result.StandardError);
+        throw new FfmpegException(
+          LocalizationService.Current["Error_PreviewPrepareFailed"],
+          result.StandardError);
       }
 
       File.Move(tempPath, target, overwrite: true);

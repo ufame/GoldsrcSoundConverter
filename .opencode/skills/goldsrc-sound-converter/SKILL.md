@@ -18,7 +18,7 @@ FFmpeg (скачивается при первом запуске, провер�
 | Путь | Что там |
 |---|---|
 | `src/GoldsrcSoundConverter.Core` (`net10.0`) | Бизнес-логика: `Audio/` (AudioConverter, BatchConverter, PeakNormalizer, PreviewCache, WaveformExtractor), `Ffmpeg/` (обвязка + платформенный манифест), `Files/` (ConversionPlanner, FileNameSanitizer, OutputPathResolver, InputFileDiscoverer, PathSemantics), `Models/`, `Settings/` |
-| `src/GoldsrcSoundConverter.App` (`net10.0`) | Avalonia: `ViewModels/`, `Services/`, `Infrastructure/` (Audio/SoundFlow, FilePicker/StorageProvider, Shell), `Controls/` (WaveformControl), `Resources/Styles.axaml`, `Composition/` (DI), `App.axaml.cs` (Generic Host) |
+| `src/GoldsrcSoundConverter.App` (`net10.0`) | Avalonia: `ViewModels/`, `Services/`, `Infrastructure/` (Audio/SoundFlow, FilePicker/StorageProvider, Shell), `Controls/` (WaveformControl), `Localization/` (ru/en resx, `LocalizationService`, `{loc:Tr}`), `Resources/Styles.axaml`, `Composition/` (DI), `App.axaml.cs` (Generic Host) |
 | `tests/GoldsrcSoundConverter.Core.Tests` | xUnit-тесты Core |
 | `tests/GoldsrcSoundConverter.App.Tests` | xUnit-тесты App на fake-сервисах |
 | `tests/Shared` | Общие фейки: FakeProcessRunner, TempDirectory |
@@ -53,7 +53,9 @@ FFmpeg (скачивается при первом запуске, провер�
 - XAML — Avalonia 12 с compiled bindings: `x:DataType` на окне и шаблонах.
 - Сборка должна проходить **без предупреждений**: `AnalysisLevel=latest-recommended`,
   `EnforceCodeStyleInBuild` (CA1716 подавлен сознательно, имена `Stop` — контракт).
-- Пользовательские тексты (UI, исключения) — на русском.
+- UI-тексты — только через `App/Localization/Strings.resx` (ru, нейтральный) и
+  `Strings.en.resx`; в XAML — `{loc:Tr Key}`, в коде — `ILocalizationService`.
+  Сообщения Core пока остаются на русском (осознанный UI-only этап).
 
 ## Команды
 
@@ -95,8 +97,8 @@ dotnet test --filter "Category=Integration"      # нужен FFmpeg
 
 ## Куда что добавлять
 
-- Новый пресет → `Core/Models/Cs16Preset.cs` (`Cs16Presets.All`) + таблица пресетов
-  в `README.md`.
+- Новый пресет → `Core/Models/Cs16Preset.cs` (`Cs16Presets.All`) + ключ
+  `Preset_<id>` в обоих resx + таблица пресетов в `README.md`.
 - Новый параметр конвертации → `Core/Models/ConversionOptions.cs` (+ `Validate()`),
   при необходимости `Ffmpeg/` и UI настроек.
 - Новый эффект выбранного файла → `Core/Models/AudioEffects.cs`, `FfmpegArguments`,
@@ -108,5 +110,6 @@ dotnet test --filter "Category=Integration"      # нужен FFmpeg
   (`%AppData%\GoldsrcSoundConverter\settings.json` на Windows,
   `~/.config/GoldsrcSoundConverter/settings.json` на Linux).
 - Кастомный контрол → `App/Controls` + стили в `Resources/Styles.axaml`.
-- Новую UI-строку/пресет/правило — синхронизировать с `README.md` (он источник
-  пользовательской документации).
+- Новую UI-строку — в оба resx (`Strings.resx` + `Strings.en.resx`) с одинаковыми
+  ключом и нумерованными плейсхолдерами; пресет/правило — синхронизировать с
+  `README.md` (он источник пользовательской документации).

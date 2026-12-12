@@ -1,5 +1,6 @@
 using System.IO;
 using GoldsrcSoundConverter.App.Infrastructure.Audio;
+using GoldsrcSoundConverter.App.Localization;
 using GoldsrcSoundConverter.Core.Audio;
 using GoldsrcSoundConverter.Core.Ffmpeg;
 using GoldsrcSoundConverter.Core.Files;
@@ -13,6 +14,7 @@ public sealed class ConversionService : IConversionService, IDisposable
 
   private readonly IProcessRunner _processRunner;
   private readonly FfmpegBootstrapper _bootstrapper;
+  private readonly ILocalizationService _localization;
   private readonly SemaphoreSlim _ffmpegLock = new(1, 1);
   private readonly SemaphoreSlim _probeGate = new(ProbeParallelism, ProbeParallelism);
 
@@ -20,10 +22,14 @@ public sealed class ConversionService : IConversionService, IDisposable
   private string? _ffmpegPath;
   private string? _ffprobePath;
 
-  public ConversionService(IProcessRunner processRunner, FfmpegBootstrapper bootstrapper)
+  public ConversionService(
+    IProcessRunner processRunner,
+    FfmpegBootstrapper bootstrapper,
+    ILocalizationService localization)
   {
     _processRunner = processRunner;
     _bootstrapper = bootstrapper;
+    _localization = localization;
   }
 
   public string? FfmpegPath => _ffmpegPath;
@@ -267,7 +273,10 @@ public sealed class ConversionService : IConversionService, IDisposable
         }
         catch (Exception ex)
         {
-          log?.Invoke($"Не удалось проанализировать {Path.GetFileName(item.SourcePath)}: {ex.Message}");
+          log?.Invoke(_localization.Format(
+            "Log_AnalyzeFailed",
+            Path.GetFileName(item.SourcePath),
+            ex.Message));
         }
       }).ConfigureAwait(false);
 

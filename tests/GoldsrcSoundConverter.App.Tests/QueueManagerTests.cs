@@ -1,3 +1,4 @@
+using GoldsrcSoundConverter.App.Localization;
 using GoldsrcSoundConverter.App.Services;
 using GoldsrcSoundConverter.App.ViewModels;
 using GoldsrcSoundConverter.Core.Models;
@@ -10,6 +11,7 @@ public sealed class QueueManagerTests : IDisposable
   private readonly TempDirectory _temp = new();
   private readonly FakeConversionService _conversion = new();
   private readonly LogBuffer _log = new();
+  private readonly ILocalizationService _localization = TestLocalization.Create();
 
   public void Dispose()
   {
@@ -18,7 +20,7 @@ public sealed class QueueManagerTests : IDisposable
 
   private QueueManager CreateManager()
   {
-    return new QueueManager(_conversion, _log);
+    return new QueueManager(_conversion, _log, _localization);
   }
 
   private ConversionOptions Options()

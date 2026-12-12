@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using GoldsrcSoundConverter.App.Localization;
 using GoldsrcSoundConverter.App.ViewModels;
 using GoldsrcSoundConverter.Core.Audio;
 using GoldsrcSoundConverter.Core.Files;
@@ -10,14 +11,19 @@ public sealed class QueueManager : IQueueManager
 {
   private readonly IConversionService _conversion;
   private readonly ILogBuffer _log;
+  private readonly ILocalizationService _localization;
   private readonly Dictionary<Guid, CancellationTokenSource> _probeTokens = new();
 
   private bool _disposed;
 
-  public QueueManager(IConversionService conversion, ILogBuffer log)
+  public QueueManager(
+    IConversionService conversion,
+    ILogBuffer log,
+    ILocalizationService localization)
   {
     _conversion = conversion;
     _log = log;
+    _localization = localization;
   }
 
   public ObservableCollection<QueueItemViewModel> Items { get; } = new();
@@ -29,7 +35,8 @@ public sealed class QueueManager : IQueueManager
     var added = 0;
     var candidates = InputFileDiscoverer.Discover(
       paths,
-      (path, ex) => _log.Add($"Не удалось добавить «{path}»: {ex.Message}"));
+      (path, ex) => _log.Add(
+        _localization.Format("Log_AddFileFailed", path, ex.Message)));
 
     foreach (var candidate in candidates)
     {
@@ -38,7 +45,7 @@ public sealed class QueueManager : IQueueManager
         continue;
       }
 
-      var item = new QueueItemViewModel(candidate.FilePath, candidate.SourceRoot);
+      var item = new QueueItemViewModel(candidate.FilePath, candidate.SourceRoot, _localization);
       var probeToken = new CancellationTokenSource();
       _probeTokens[item.Id] = probeToken;
       Items.Add(item);
@@ -133,7 +140,7 @@ public sealed class QueueManager : IQueueManager
     {
       if (!probeToken.IsCancellationRequested)
       {
-        _log.Add($"Не удалось проанализировать {item.FileName}: {ex.Message}");
+        _log.Add(_localization.Format("Log_AnalyzeFailed", item.FileName, ex.Message));
       }
     }
     finally

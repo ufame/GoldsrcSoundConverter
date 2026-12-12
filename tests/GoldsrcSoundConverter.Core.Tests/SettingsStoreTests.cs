@@ -39,6 +39,7 @@ public sealed class SettingsStoreTests : IDisposable
       CollisionPolicy = CollisionPolicy.Overwrite,
       Parallelism = 8,
       OutputDirectory = @"C:\out",
+      Language = "en",
     };
 
     store.Save(settings);
@@ -51,6 +52,7 @@ public sealed class SettingsStoreTests : IDisposable
     Assert.Equal(CollisionPolicy.Overwrite, loaded.CollisionPolicy);
     Assert.Equal(8, loaded.Parallelism);
     Assert.Equal(@"C:\out", loaded.OutputDirectory);
+    Assert.Equal("en", loaded.Language);
   }
 
   [Fact]

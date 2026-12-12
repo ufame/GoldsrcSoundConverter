@@ -47,6 +47,16 @@ MP3 пишется в **CBR** (VBR движок не поддерживает) �
 3D-звуков. Движок GoldSrc гарантированно поддерживает 8/16-bit PCM и частоты
 11025/22050 Hz (44100 движок может ресемплить сам).
 
+## Языки интерфейса
+
+- Русский (нейтральный язык и fallback) и английский.
+- При первом запуске выбирается язык системы; если он не поддерживается —
+  русский. Переключатель языка находится в нижней панели, применяется сразу и
+  сохраняется в `settings.json`.
+- Сообщения Core (часть журнала, загрузка FFmpeg, детали ошибок) пока остаются на
+  русском; интерфейс и статусы приложения локализованы.
+- Как добавить язык: [docs/localization.md](docs/localization.md).
+
 ## Возможности
 
 - Пакетная конвертация в несколько потоков, прогресс, ETA, отмена, журнал и
@@ -109,6 +119,7 @@ App   — Avalonia 12 и платформенные интеграции:
                   ConversionRequestFactory, LogBuffer};
         Infrastructure/{Audio (SoundFlow), FilePicker (StorageProvider), Shell};
         Controls/WaveformControl — кастомный контрол;
+        Localization/LocalizationService — ru/en-ресурсы и переключение языка;
         Composition/ServiceCollectionExtensions — DI-композиция,
         App.axaml.cs — Generic Host и Avalonia lifetime.
 

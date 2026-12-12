@@ -1,4 +1,5 @@
-﻿using GoldsrcSoundConverter.App.Services;
+﻿using GoldsrcSoundConverter.App.Localization;
+using GoldsrcSoundConverter.App.Services;
 using GoldsrcSoundConverter.App.ViewModels;
 using GoldsrcSoundConverter.Core.Models;
 using GoldsrcSoundConverter.Tests.Fakes;
@@ -11,6 +12,7 @@ public sealed class PresetViewModelTests
   private readonly FakeFilePicker _filePicker = new();
   private readonly FakeConversionService _conversion = new();
   private readonly LogBuffer _log = new();
+  private readonly ILocalizationService _localization = TestLocalization.Create();
 
   [Fact]
   public void InitialSelectionMatchesConversionOptions()
@@ -90,8 +92,12 @@ public sealed class PresetViewModelTests
 
   private (PresetViewModel ViewModel, ConversionViewModel Conversion) CreateViewModel()
   {
-    var queue = new QueueManager(_conversion, _log);
-    var queueVm = new QueueViewModel(queue, _filePicker, new WaveformLoader(_conversion, _log));
+    var queue = new QueueManager(_conversion, _log, _localization);
+    var queueVm = new QueueViewModel(
+      queue,
+      _filePicker,
+      new WaveformLoader(_conversion, _log, _localization),
+      _localization);
     var outputDirectory = new OutputDirectoryProvider { Value = @"C:\out" };
     var conversion = new ConversionViewModel(
       queueVm,
@@ -99,8 +105,9 @@ public sealed class PresetViewModelTests
       _conversion,
       new ConversionRequestFactory(),
       new ConversionRunController(_conversion, _log),
-            _log,
-      outputDirectory);
-    return (new PresetViewModel(conversion, new PresetCatalog()), conversion);
+      _log,
+      outputDirectory,
+      _localization);
+    return (new PresetViewModel(conversion, new PresetCatalog(), _localization), conversion);
   }
 }

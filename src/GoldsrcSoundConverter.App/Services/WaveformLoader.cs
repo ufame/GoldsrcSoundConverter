@@ -1,3 +1,4 @@
+using GoldsrcSoundConverter.App.Localization;
 using GoldsrcSoundConverter.App.ViewModels;
 using GoldsrcSoundConverter.Core.Audio;
 
@@ -7,11 +8,16 @@ public sealed class WaveformLoader : IWaveformLoader
 {
   private readonly IConversionService _conversion;
   private readonly ILogBuffer _log;
+  private readonly ILocalizationService _localization;
 
-  public WaveformLoader(IConversionService conversion, ILogBuffer log)
+  public WaveformLoader(
+    IConversionService conversion,
+    ILogBuffer log,
+    ILocalizationService localization)
   {
     _conversion = conversion;
     _log = log;
+    _localization = localization;
   }
 
   public async Task EnsureLoadedAsync(QueueItemViewModel item)
@@ -36,7 +42,7 @@ public sealed class WaveformLoader : IWaveformLoader
     }
     catch (Exception ex)
     {
-      _log.Add($"Волновая форма недоступна для {item.FileName}: {ex.Message}");
+      _log.Add(_localization.Format("Log_WaveformUnavailable", item.FileName, ex.Message));
     }
     finally
     {

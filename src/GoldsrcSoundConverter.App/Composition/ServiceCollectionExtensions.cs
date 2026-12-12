@@ -1,6 +1,7 @@
 using GoldsrcSoundConverter.App.Infrastructure.Audio;
 using GoldsrcSoundConverter.App.Infrastructure.FilePicker;
 using GoldsrcSoundConverter.App.Infrastructure.Shell;
+using GoldsrcSoundConverter.App.Localization;
 using GoldsrcSoundConverter.App.Services;
 using GoldsrcSoundConverter.App.ViewModels;
 using GoldsrcSoundConverter.Core.Audio;
@@ -15,6 +16,7 @@ public static class ServiceCollectionExtensions
   public static IServiceCollection AddGoldsrcSoundConverter(this IServiceCollection services)
   {
     services.AddSingleton<ISettingsStore>(new SettingsStore());
+    services.AddSingleton<ILocalizationService, LocalizationService>();
     services.AddSingleton<TopLevelAccessor>();
     services.AddSingleton<IFilePicker, AvaloniaFilePicker>();
     services.AddSingleton<IFolderLauncher, PlatformFolderLauncher>();
@@ -41,7 +43,8 @@ public static class ServiceCollectionExtensions
       sp.GetRequiredService<IConversionRequestFactory>(),
       sp.GetRequiredService<IConversionRunController>(),
       sp.GetRequiredService<ILogBuffer>(),
-      sp.GetRequiredService<OutputDirectoryProvider>()));
+      sp.GetRequiredService<OutputDirectoryProvider>(),
+      sp.GetRequiredService<ILocalizationService>()));
     services.AddScoped<PlaybackViewModel>();
     services.AddScoped<PresetViewModel>();
     services.AddScoped<SettingsViewModel>();

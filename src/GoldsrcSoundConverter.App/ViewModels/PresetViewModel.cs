@@ -1,5 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using GoldsrcSoundConverter.App.Localization;
 using GoldsrcSoundConverter.App.Services;
 using GoldsrcSoundConverter.Core.Models;
 
@@ -9,13 +10,18 @@ public sealed partial class PresetViewModel : ObservableObject
 {
   private readonly ConversionViewModel _conversion;
   private readonly IPresetCatalog _presetCatalog;
+  private readonly ILocalizationService _localization;
 
   private int _suspendCount;
 
-  public PresetViewModel(ConversionViewModel conversion, IPresetCatalog presetCatalog)
+  public PresetViewModel(
+    ConversionViewModel conversion,
+    IPresetCatalog presetCatalog,
+    ILocalizationService localization)
   {
     _conversion = conversion;
     _presetCatalog = presetCatalog;
+    _localization = localization;
 
     _conversion.FormatChanged += OnFormatChanged;
     _conversion.OptionsChanged += OnOptionsChanged;
@@ -23,10 +29,10 @@ public sealed partial class PresetViewModel : ObservableObject
     Refresh();
   }
 
-  public ObservableCollection<Cs16Preset> Items { get; } = new();
+  public ObservableCollection<PresetItem> Items { get; } = new();
 
   [ObservableProperty]
-  private Cs16Preset? _selectedItem;
+  private PresetItem? _selectedItem;
 
   public void BeginBatch()
   {
@@ -50,14 +56,22 @@ public sealed partial class PresetViewModel : ObservableObject
       Items.Clear();
       foreach (var preset in _presetCatalog.ForFormat(_conversion.Format))
       {
-        Items.Add(preset);
+        Items.Add(new PresetItem(preset, _localization));
       }
 
-      SelectedItem = _presetCatalog.Resolve(_conversion.BuildOptions());
+      SelectMatchingCore();
     }
     finally
     {
       _suspendCount--;
+    }
+  }
+
+  public void RefreshLocalization()
+  {
+    foreach (var item in Items)
+    {
+      item.RefreshLocalization();
     }
   }
 
@@ -66,12 +80,18 @@ public sealed partial class PresetViewModel : ObservableObject
     _suspendCount++;
     try
     {
-      SelectedItem = _presetCatalog.Resolve(_conversion.BuildOptions());
+      SelectMatchingCore();
     }
     finally
     {
       _suspendCount--;
     }
+  }
+
+  private void SelectMatchingCore()
+  {
+    var preset = _presetCatalog.Resolve(_conversion.BuildOptions());
+    SelectedItem = Items.FirstOrDefault(item => item.Id == preset.Id);
   }
 
   private void OnFormatChanged(object? sender, EventArgs e)
@@ -87,7 +107,7 @@ public sealed partial class PresetViewModel : ObservableObject
     }
   }
 
-  partial void OnSelectedItemChanged(Cs16Preset? value)
+  partial void OnSelectedItemChanged(PresetItem? value)
   {
     if (_suspendCount > 0 || value is null)
     {

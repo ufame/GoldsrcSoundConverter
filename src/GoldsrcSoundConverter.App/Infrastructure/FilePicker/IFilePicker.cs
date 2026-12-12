@@ -6,5 +6,5 @@ public interface IFilePicker
 
   Task<string?> PickFileAsync(string title, string patterns);
 
-  Task<string?> PickFolderAsync(string title = "Выберите папку", string? initialDirectory = null);
+  Task<string?> PickFolderAsync(string? title = null, string? initialDirectory = null);
 }

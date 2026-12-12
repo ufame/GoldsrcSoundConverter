@@ -1,4 +1,5 @@
 using Avalonia.Threading;
+using GoldsrcSoundConverter.App.Localization;
 using GoldsrcSoundConverter.Core.Audio;
 using GoldsrcSoundConverter.Core.Ffmpeg;
 using GoldsrcSoundConverter.Core.Files;
@@ -10,6 +11,7 @@ public sealed class PlaybackController : IPlaybackController
 {
   private readonly IAudioPreview _preview;
   private readonly IConversionService _conversionService;
+  private readonly ILocalizationService _localization;
   private readonly DispatcherTimer _timer;
 
   private string? _preparedSource;
@@ -18,10 +20,14 @@ public sealed class PlaybackController : IPlaybackController
   private double? _resultPositionEndSeconds;
   private double? _resultTimelineDurationSeconds;
 
-  public PlaybackController(IAudioPreview preview, IConversionService conversionService)
+  public PlaybackController(
+    IAudioPreview preview,
+    IConversionService conversionService,
+    ILocalizationService localization)
   {
     _preview = preview;
     _conversionService = conversionService;
+    _localization = localization;
 
     _timer = new DispatcherTimer(DispatcherPriority.Background)
     {
@@ -101,7 +107,8 @@ public sealed class PlaybackController : IPlaybackController
 
     if (!outcome.Success || outcome.OutputPath is null)
     {
-      throw new InvalidOperationException(outcome.Error ?? "Не удалось создать результат.");
+      throw new InvalidOperationException(
+        outcome.Error ?? _localization["Error_CreateResultFailed"]);
     }
 
     _requestedPositionSeconds = null;

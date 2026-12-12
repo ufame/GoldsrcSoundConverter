@@ -27,10 +27,10 @@ public sealed class FakeFilePicker : IFilePicker
     return Task.FromResult(FileToPick);
   }
 
-  public Task<string?> PickFolderAsync(string title = "Выберите папку", string? initialDirectory = null)
+  public Task<string?> PickFolderAsync(string? title = null, string? initialDirectory = null)
   {
     PickFolderCount++;
-    FolderTitles.Add(title);
+    FolderTitles.Add(title ?? string.Empty);
     return Task.FromResult(FolderToPick);
   }
 }

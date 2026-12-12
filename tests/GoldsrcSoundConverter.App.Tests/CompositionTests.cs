@@ -53,7 +53,10 @@ public sealed class CompositionTests
   {
     var services = new ServiceCollection();
     services.AddGoldsrcSoundConverter();
-    services.AddSingleton<ISettingsStore>(new FakeSettingsStore());
+    services.AddSingleton<ISettingsStore>(new FakeSettingsStore
+    {
+      Settings = new AppSettings { Language = "ru" },
+    });
     services.AddSingleton<IFilePicker>(new FakeFilePicker());
     services.AddSingleton<IFolderLauncher>(new FakeFolderLauncher());
     services.AddSingleton<IConversionService>(new FakeConversionService());

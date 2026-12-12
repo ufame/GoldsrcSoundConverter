@@ -1,15 +1,19 @@
+using GoldsrcSoundConverter.App.Localization;
 using GoldsrcSoundConverter.App.Services;
 using GoldsrcSoundConverter.App.ViewModels;
 using GoldsrcSoundConverter.Core.Models;
+using GoldsrcSoundConverter.Tests.Fakes;
 
 namespace GoldsrcSoundConverter.Tests;
 
 public sealed class QueueItemEffectsTests
 {
+  private readonly ILocalizationService _localization = TestLocalization.Create();
+
   [Fact]
   public void EffectsClampToDurationAndPitchRange()
   {
-    var item = new QueueItemViewModel("input.wav", null)
+    var item = new QueueItemViewModel("input.wav", null, _localization)
     {
       Info = new AudioInfo(
         "input.wav",
@@ -35,7 +39,7 @@ public sealed class QueueItemEffectsTests
   [Fact]
   public void MapperCarriesEffectsToWorkItem()
   {
-    var item = new QueueItemViewModel("input.wav", null)
+    var item = new QueueItemViewModel("input.wav", null, _localization)
     {
       Info = new AudioInfo(
         "input.wav",

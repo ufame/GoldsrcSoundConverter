@@ -2,6 +2,7 @@
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GoldsrcSoundConverter.App.Localization;
 using GoldsrcSoundConverter.App.Services;
 using GoldsrcSoundConverter.Core.Ffmpeg;
 using GoldsrcSoundConverter.Core.Models;
@@ -13,12 +14,19 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
   private readonly QueueViewModel _queue;
   private readonly ConversionViewModel _conversion;
   private readonly IPlaybackCoordinator _playback;
+  private readonly ILocalizationService _localization;
 
-  public PlaybackViewModel(QueueViewModel queue, ConversionViewModel conversion, IPlaybackCoordinator playback)
+  public PlaybackViewModel(
+    QueueViewModel queue,
+    ConversionViewModel conversion,
+    IPlaybackCoordinator playback,
+    ILocalizationService localization)
   {
     _queue = queue;
     _conversion = conversion;
     _playback = playback;
+    _localization = localization;
+    _editorTitle = _localization["Editor_NoSelection"];
 
     _queue.PropertyChanged += OnQueuePropertyChanged;
     _playback.PositionChanged += OnPlaybackPositionChanged;
@@ -35,7 +43,7 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
   private string _playbackPositionText = "00:00.000 / 00:00.000";
 
   [ObservableProperty]
-  private string _editorTitle = "Выберите файл в очереди";
+  private string _editorTitle = string.Empty;
 
   public bool HasSelection => _queue.SelectedItem is not null;
 
@@ -95,7 +103,7 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
       return;
     }
 
-    StatusChanged?.Invoke(this, "Рендер результата…");
+    StatusChanged?.Invoke(this, _localization["Status_RenderingResult"]);
 
     var previewDirectory = Path.Combine(
       Path.GetTempPath(), "GoldsrcSoundConverter", "preview", "result");
@@ -163,7 +171,7 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
     item.FadeInSeconds = 0;
     item.FadeOutSeconds = 0;
     item.PitchSemitones = 0;
-    StatusChanged?.Invoke(this, "Эффекты сброшены");
+    StatusChanged?.Invoke(this, _localization["Status_EffectsReset"]);
   }
 
   [RelayCommand(CanExecute = nameof(HasSelection))]
@@ -181,7 +189,7 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
       item.PitchSemitones = source.PitchSemitones;
     }
 
-    StatusChanged?.Invoke(this, "Эффекты применены ко всем файлам");
+    StatusChanged?.Invoke(this, _localization["Status_EffectsAppliedToAll"]);
   }
 
   private void ApplyPlaybackResult(PlaybackResult result)
@@ -242,7 +250,17 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
     _playback.Stop();
     PlaybackPositionSeconds = 0;
     PlaybackPositionText = "00:00.000 / 00:00.000";
-    EditorTitle = _queue.SelectedItem is null ? "Выберите файл в очереди" : _queue.SelectedItem.FileName;
+    EditorTitle = _queue.SelectedItem is null
+      ? _localization["Editor_NoSelection"]
+      : _queue.SelectedItem.FileName;
+  }
+
+  public void RefreshLocalization()
+  {
+    if (_queue.SelectedItem is null)
+    {
+      EditorTitle = _localization["Editor_NoSelection"];
+    }
   }
 
   partial void OnPlaybackVolumeChanged(double value)

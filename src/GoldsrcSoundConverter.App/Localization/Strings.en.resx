@@ -1,0 +1,407 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="App_Title" xml:space="preserve">
+    <value>GoldSrc Sound Converter — sound converter for CS 1.6</value>
+  </data>
+  <data name="Main_AddFiles" xml:space="preserve">
+    <value>Add files</value>
+  </data>
+  <data name="Main_AddFolder" xml:space="preserve">
+    <value>Add folder</value>
+  </data>
+  <data name="Main_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Main_Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Main_StartConversion" xml:space="preserve">
+    <value>▶ Start conversion</value>
+  </data>
+  <data name="Main_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Main_OpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="Main_SaveSettings" xml:space="preserve">
+    <value>Save settings</value>
+  </data>
+  <data name="Main_LanguageTooltip" xml:space="preserve">
+    <value>Interface language</value>
+  </data>
+  <data name="Main_BrowseTooltip" xml:space="preserve">
+    <value>Browse…</value>
+  </data>
+  <data name="Output_FormatHeader" xml:space="preserve">
+    <value>OUTPUT</value>
+  </data>
+  <data name="Output_Preset" xml:space="preserve">
+    <value>Preset</value>
+  </data>
+  <data name="Output_SampleRate" xml:space="preserve">
+    <value>Sample rate</value>
+  </data>
+  <data name="Output_Channels" xml:space="preserve">
+    <value>Channels</value>
+  </data>
+  <data name="Output_BitDepth" xml:space="preserve">
+    <value>Bit depth (WAV)</value>
+  </data>
+  <data name="Output_Mp3Bitrate" xml:space="preserve">
+    <value>MP3 bitrate (CBR)</value>
+  </data>
+  <data name="Processing_Header" xml:space="preserve">
+    <value>PROCESSING</value>
+  </data>
+  <data name="Processing_NormalizePeak" xml:space="preserve">
+    <value>Normalize peak (−0.3 dBFS)</value>
+  </data>
+  <data name="Processing_AsciiNames" xml:space="preserve">
+    <value>ASCII file names</value>
+  </data>
+  <data name="Processing_LowercaseNames" xml:space="preserve">
+    <value>Lowercase file names</value>
+  </data>
+  <data name="Processing_PreserveStructure" xml:space="preserve">
+    <value>Preserve folder structure</value>
+  </data>
+  <data name="Output_DestinationHeader" xml:space="preserve">
+    <value>OUTPUT</value>
+  </data>
+  <data name="Output_Folder" xml:space="preserve">
+    <value>Output folder</value>
+  </data>
+  <data name="Output_Collision" xml:space="preserve">
+    <value>On name conflict</value>
+  </data>
+  <data name="Output_Parallelism" xml:space="preserve">
+    <value>Parallel jobs</value>
+  </data>
+  <data name="Ffmpeg_Header" xml:space="preserve">
+    <value>FFMPEG</value>
+  </data>
+  <data name="Ffmpeg_CustomPathLabel" xml:space="preserve">
+    <value>Custom ffmpeg (optional)</value>
+  </data>
+  <data name="Queue_Column_File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="Queue_Column_Source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="Queue_Column_Duration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="Queue_Column_Trim" xml:space="preserve">
+    <value>Trim</value>
+  </data>
+  <data name="Queue_Column_Size" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Queue_Column_Progress" xml:space="preserve">
+    <value>Progress</value>
+  </data>
+  <data name="Queue_Column_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Tab_Editor" xml:space="preserve">
+    <value>Editor</value>
+  </data>
+  <data name="Tab_Log" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="Editor_Play" xml:space="preserve">
+    <value>▶ Play</value>
+  </data>
+  <data name="Editor_Pause" xml:space="preserve">
+    <value>⏸ Pause</value>
+  </data>
+  <data name="Editor_Stop" xml:space="preserve">
+    <value>■ Stop</value>
+  </data>
+  <data name="Editor_PlaySelection" xml:space="preserve">
+    <value>▶ Play selection</value>
+  </data>
+  <data name="Editor_PreviewResult" xml:space="preserve">
+    <value>▶ Result</value>
+  </data>
+  <data name="Editor_PreviewResultTooltip" xml:space="preserve">
+    <value>Applies trim, fade and pitch</value>
+  </data>
+  <data name="Editor_SetTrimStart" xml:space="preserve">
+    <value>Start ← position</value>
+  </data>
+  <data name="Editor_SetTrimEnd" xml:space="preserve">
+    <value>End ← position</value>
+  </data>
+  <data name="Editor_ResetTrim" xml:space="preserve">
+    <value>Reset trim</value>
+  </data>
+  <data name="Editor_FadeIn" xml:space="preserve">
+    <value>Fade in</value>
+  </data>
+  <data name="Editor_FadeOut" xml:space="preserve">
+    <value>Fade out</value>
+  </data>
+  <data name="Editor_Pitch" xml:space="preserve">
+    <value>Pitch</value>
+  </data>
+  <data name="Editor_SecondsShort" xml:space="preserve">
+    <value>s</value>
+  </data>
+  <data name="Editor_Semitones" xml:space="preserve">
+    <value>semitones</value>
+  </data>
+  <data name="Editor_ResetEffects" xml:space="preserve">
+    <value>Reset effects</value>
+  </data>
+  <data name="Editor_ApplyToAll" xml:space="preserve">
+    <value>Apply to all</value>
+  </data>
+  <data name="Editor_Volume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="Editor_HelpText" xml:space="preserve">
+    <value>Fade and pitch are applied during conversion and in “▶ Result”. “▶ Play” plays the source without processing. Click to set the cursor, drag to select, drag the edges to trim.</value>
+  </data>
+  <data name="Waveform_NoData" xml:space="preserve">
+    <value>No waveform data</value>
+  </data>
+  <data name="Channels_Mono" xml:space="preserve">
+    <value>mono (3D sounds, required)</value>
+  </data>
+  <data name="Channels_Stereo" xml:space="preserve">
+    <value>stereo (music/2D)</value>
+  </data>
+  <data name="BitDepth_16" xml:space="preserve">
+    <value>16-bit (recommended)</value>
+  </data>
+  <data name="BitDepth_8" xml:space="preserve">
+    <value>8-bit (smaller size)</value>
+  </data>
+  <data name="Collision_Rename" xml:space="preserve">
+    <value>Rename (_1, _2…)</value>
+  </data>
+  <data name="Collision_Overwrite" xml:space="preserve">
+    <value>Overwrite</value>
+  </data>
+  <data name="Collision_Skip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="Status_Ready" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="Log_Ready" xml:space="preserve">
+    <value>Ready. Drag files into the window or click “Add files”.</value>
+  </data>
+  <data name="Status_ChooseOutputFolder" xml:space="preserve">
+    <value>Choose an output folder</value>
+  </data>
+  <data name="Status_CreateOutputFolderFailed" xml:space="preserve">
+    <value>Could not create the output folder: {0}</value>
+    <comment>{0} — error text</comment>
+  </data>
+  <data name="Status_PreparingFfmpeg" xml:space="preserve">
+    <value>Preparing FFmpeg…</value>
+  </data>
+  <data name="Status_Converting" xml:space="preserve">
+    <value>Converting…</value>
+  </data>
+  <data name="Status_ConversionCancelled" xml:space="preserve">
+    <value>Conversion cancelled</value>
+  </data>
+  <data name="Status_ConversionDone" xml:space="preserve">
+    <value>Done: {0} succeeded, {1} failed, {2} skipped</value>
+    <comment>{0} — succeeded, {1} — failed, {2} — skipped</comment>
+  </data>
+  <data name="Status_ErrorFormat" xml:space="preserve">
+    <value>Error: {0}</value>
+    <comment>{0} — error text</comment>
+  </data>
+  <data name="Status_Cancelling" xml:space="preserve">
+    <value>Cancelling…</value>
+  </data>
+  <data name="Ffmpeg_StatusReady" xml:space="preserve">
+    <value>FFmpeg: ready</value>
+  </data>
+  <data name="Ffmpeg_StatusWillDownload" xml:space="preserve">
+    <value>FFmpeg: will be downloaded on first conversion</value>
+  </data>
+  <data name="Ffmpeg_DownloadHint" xml:space="preserve">
+    <value>Automatically downloads (~80 MB) on the first conversion, or specify your own ffmpeg.exe.</value>
+  </data>
+  <data name="Ffmpeg_ProgressFormat" xml:space="preserve">
+    <value>{0} {1:P0}</value>
+    <comment>{0} — stage, {1} — percent</comment>
+  </data>
+  <data name="Dialog_ChooseFfmpeg" xml:space="preserve">
+    <value>Select ffmpeg</value>
+  </data>
+  <data name="Status_WaitForConversion" xml:space="preserve">
+    <value>Wait for the conversion to finish</value>
+  </data>
+  <data name="Status_FilesAdded" xml:space="preserve">
+    <value>Files added: {0}</value>
+    <comment>{0} — number of files</comment>
+  </data>
+  <data name="Status_NoNewFiles" xml:space="preserve">
+    <value>No new files found</value>
+  </data>
+  <data name="Dialog_ChooseSoundsFolder" xml:space="preserve">
+    <value>Select a sounds folder</value>
+  </data>
+  <data name="Status_QueueCleared" xml:space="preserve">
+    <value>Queue cleared</value>
+  </data>
+  <data name="Queue_InfoFormat" xml:space="preserve">
+    <value>{0} · {1} Hz · {2} · {3}</value>
+    <comment>{0} — codec, {1} — sample rate, {2} — channels, {3} — bitrate</comment>
+  </data>
+  <data name="Status_Queued" xml:space="preserve">
+    <value>Queued</value>
+  </data>
+  <data name="Status_Analyzing" xml:space="preserve">
+    <value>Analyzing…</value>
+  </data>
+  <data name="Status_Normalizing" xml:space="preserve">
+    <value>Normalizing…</value>
+  </data>
+  <data name="Status_ConvertingItem" xml:space="preserve">
+    <value>Converting…</value>
+  </data>
+  <data name="Status_Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Status_Skipped" xml:space="preserve">
+    <value>Skipped</value>
+  </data>
+  <data name="Status_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Status_ErrorWithMessage" xml:space="preserve">
+    <value>Error: {0}</value>
+    <comment>{0} — error text</comment>
+  </data>
+  <data name="Queue_SizeMbFormat" xml:space="preserve">
+    <value>{0:0.0} MB</value>
+    <comment>{0} — size in megabytes</comment>
+  </data>
+  <data name="Queue_SizeKbFormat" xml:space="preserve">
+    <value>{0:0} KB</value>
+    <comment>{0} — size in kilobytes</comment>
+  </data>
+  <data name="Editor_NoSelection" xml:space="preserve">
+    <value>Select a file in the queue</value>
+  </data>
+  <data name="Status_RenderingResult" xml:space="preserve">
+    <value>Rendering result…</value>
+  </data>
+  <data name="Status_EffectsReset" xml:space="preserve">
+    <value>Effects reset</value>
+  </data>
+  <data name="Status_EffectsAppliedToAll" xml:space="preserve">
+    <value>Effects applied to all files</value>
+  </data>
+  <data name="Status_PlayingResult" xml:space="preserve">
+    <value>Playing result</value>
+  </data>
+  <data name="Status_TrimStart" xml:space="preserve">
+    <value>Trim start: {0}</value>
+    <comment>{0} — time</comment>
+  </data>
+  <data name="Status_TrimEnd" xml:space="preserve">
+    <value>Trim end: {0}</value>
+    <comment>{0} — time</comment>
+  </data>
+  <data name="Status_TrimReset" xml:space="preserve">
+    <value>Trim reset</value>
+  </data>
+  <data name="Status_PreviewError" xml:space="preserve">
+    <value>Preview error: {0}</value>
+    <comment>{0} — error text</comment>
+  </data>
+  <data name="Log_AddFileFailed" xml:space="preserve">
+    <value>Could not add “{0}”: {1}</value>
+    <comment>{0} — path, {1} — error text</comment>
+  </data>
+  <data name="Log_AnalyzeFailed" xml:space="preserve">
+    <value>Could not analyze {0}: {1}</value>
+    <comment>{0} — file, {1} — error text</comment>
+  </data>
+  <data name="Log_WaveformUnavailable" xml:space="preserve">
+    <value>Waveform unavailable for {0}: {1}</value>
+    <comment>{0} — file, {1} — error text</comment>
+  </data>
+  <data name="Dialog_AudioAndVideo" xml:space="preserve">
+    <value>Audio and video</value>
+  </data>
+  <data name="Dialog_ChooseAudioFiles" xml:space="preserve">
+    <value>Select audio files</value>
+  </data>
+  <data name="Dialog_ChooseFolder" xml:space="preserve">
+    <value>Select a folder</value>
+  </data>
+  <data name="Dialog_ChooseOutputFolder" xml:space="preserve">
+    <value>Output folder</value>
+  </data>
+  <data name="Status_OutputFolderMissing" xml:space="preserve">
+    <value>The output folder has not been created yet</value>
+  </data>
+  <data name="Status_OpenFolderFailed" xml:space="preserve">
+    <value>Could not open the folder: {0}</value>
+    <comment>{0} — error text</comment>
+  </data>
+  <data name="Status_SettingsSaved" xml:space="preserve">
+    <value>Settings saved</value>
+  </data>
+  <data name="Status_SettingsSaveFailed" xml:space="preserve">
+    <value>Could not save settings: {0}</value>
+    <comment>{0} — error text</comment>
+  </data>
+  <data name="Status_LanguageChanged" xml:space="preserve">
+    <value>Interface language changed</value>
+  </data>
+  <data name="Error_PreviewPrepareFailed" xml:space="preserve">
+    <value>Could not prepare the preview.</value>
+  </data>
+  <data name="Error_CreateResultFailed" xml:space="preserve">
+    <value>Could not create the result.</value>
+  </data>
+  <data name="Preset_wav-sound" xml:space="preserve">
+    <value>WAV — sounds (22050 Hz, 16-bit, mono)</value>
+  </data>
+  <data name="Preset_wav-voice" xml:space="preserve">
+    <value>WAV — voice/UI (11025 Hz, 16-bit, mono)</value>
+  </data>
+  <data name="Preset_wav-lite" xml:space="preserve">
+    <value>WAV — compact (22050 Hz, 8-bit, mono)</value>
+  </data>
+  <data name="Preset_wav-stereo" xml:space="preserve">
+    <value>WAV — music/2D (44100 Hz, 16-bit, stereo)</value>
+  </data>
+  <data name="Preset_mp3-music" xml:space="preserve">
+    <value>MP3 — music (44100 Hz, CBR 128k, stereo)</value>
+  </data>
+  <data name="Preset_mp3-music-hq" xml:space="preserve">
+    <value>MP3 — music HQ (44100 Hz, CBR 192k, stereo)</value>
+  </data>
+  <data name="Preset_mp3-voice" xml:space="preserve">
+    <value>MP3 — voice/radio (22050 Hz, CBR 64k, mono)</value>
+  </data>
+  <data name="Preset_custom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+</root>

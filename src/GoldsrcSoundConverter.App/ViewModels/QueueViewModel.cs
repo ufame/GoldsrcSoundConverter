@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GoldsrcSoundConverter.App.Infrastructure.FilePicker;
+using GoldsrcSoundConverter.App.Localization;
 using GoldsrcSoundConverter.App.Services;
 using GoldsrcSoundConverter.Core.Models;
 
@@ -12,12 +13,18 @@ public sealed partial class QueueViewModel : ObservableObject, IDisposable
   private readonly IQueueManager _queue;
   private readonly IFilePicker _filePicker;
   private readonly IWaveformLoader _waveforms;
+  private readonly ILocalizationService _localization;
 
-  public QueueViewModel(IQueueManager queue, IFilePicker filePicker, IWaveformLoader waveforms)
+  public QueueViewModel(
+    IQueueManager queue,
+    IFilePicker filePicker,
+    IWaveformLoader waveforms,
+    ILocalizationService localization)
   {
     _queue = queue;
     _filePicker = filePicker;
     _waveforms = waveforms;
+    _localization = localization;
     _queue.ItemProbed += OnItemProbed;
   }
 
@@ -47,7 +54,7 @@ public sealed partial class QueueViewModel : ObservableObject, IDisposable
   {
     if (IsLocked)
     {
-      StatusChanged?.Invoke(this, "Дождитесь окончания конвертации");
+      StatusChanged?.Invoke(this, _localization["Status_WaitForConversion"]);
       return 0;
     }
 
@@ -60,14 +67,22 @@ public sealed partial class QueueViewModel : ObservableObject, IDisposable
     }
 
     StatusChanged?.Invoke(this, added > 0
-      ? $"Добавлено файлов: {added}"
-      : "Новые файлы не найдены");
+      ? _localization.Format("Status_FilesAdded", added)
+      : _localization["Status_NoNewFiles"]);
     return added;
   }
 
   public void RecalculateTargetSizes(ConversionOptions options)
   {
     _queue.RecalculateTargetSizes(options);
+  }
+
+  public void RefreshLocalization()
+  {
+    foreach (var item in Items)
+    {
+      item.RefreshLocalization();
+    }
   }
 
   [RelayCommand(CanExecute = nameof(CanEditQueue))]
@@ -83,7 +98,7 @@ public sealed partial class QueueViewModel : ObservableObject, IDisposable
   [RelayCommand(CanExecute = nameof(CanEditQueue))]
   private async Task AddFolderAsync()
   {
-    var folder = await _filePicker.PickFolderAsync("Выберите папку со звуками");
+    var folder = await _filePicker.PickFolderAsync(_localization["Dialog_ChooseSoundsFolder"]);
     if (folder is not null)
     {
       AddPaths(new[] { folder });
@@ -109,7 +124,7 @@ public sealed partial class QueueViewModel : ObservableObject, IDisposable
     _queue.Clear();
     SelectedItem = null;
     ItemsChanged?.Invoke(this, EventArgs.Empty);
-    StatusChanged?.Invoke(this, "Очередь очищена");
+    StatusChanged?.Invoke(this, _localization["Status_QueueCleared"]);
   }
 
   public void Dispose()

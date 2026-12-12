@@ -1,4 +1,5 @@
-﻿using GoldsrcSoundConverter.App.Services;
+﻿using GoldsrcSoundConverter.App.Localization;
+using GoldsrcSoundConverter.App.Services;
 using GoldsrcSoundConverter.App.ViewModels;
 using GoldsrcSoundConverter.Core.Audio;
 using GoldsrcSoundConverter.Tests.Fakes;
@@ -15,6 +16,7 @@ public sealed class QueueViewModelTests : IDisposable
   private readonly FakeFilePicker _filePicker = new();
   private readonly FakeConversionService _conversion = new();
   private readonly LogBuffer _log = new();
+  private readonly ILocalizationService _localization = TestLocalization.Create();
 
   public void Dispose()
   {
@@ -168,8 +170,12 @@ public sealed class QueueViewModelTests : IDisposable
 
   private QueueViewModel CreateViewModel()
   {
-    var manager = new QueueManager(_conversion, _log);
-    return new QueueViewModel(manager, _filePicker, new WaveformLoader(_conversion, _log));
+    var manager = new QueueManager(_conversion, _log, _localization);
+    return new QueueViewModel(
+      manager,
+      _filePicker,
+      new WaveformLoader(_conversion, _log, _localization),
+      _localization);
   }
 
   private string CreateFile(string name)
