@@ -1,4 +1,5 @@
-﻿using GoldsrcSoundConverter.App.Services;
+﻿using GoldsrcSoundConverter.App.Localization;
+using GoldsrcSoundConverter.App.Services;
 using GoldsrcSoundConverter.App.ViewModels;
 using GoldsrcSoundConverter.Tests.Fakes;
 using Xunit;
@@ -14,6 +15,7 @@ public sealed class MainViewModelTests : IDisposable
   private readonly FakeConversionService _conversion = new();
   private readonly FakePlaybackController _playback = new();
   private readonly LogBuffer _log = new();
+  private readonly ILocalizationService _localization = TestLocalization.Create();
 
   public void Dispose()
   {
@@ -89,8 +91,12 @@ public sealed class MainViewModelTests : IDisposable
   private MainViewModel CreateViewModel(IConversionRunController? runController = null)
   {
     _settings.Settings.OutputDirectory = _temp.Path;
-    var queue = new QueueManager(_conversion, _log);
-    var queueVm = new QueueViewModel(queue, _filePicker, new WaveformLoader(_conversion, _log));
+    var queue = new QueueManager(_conversion, _log, _localization);
+    var queueVm = new QueueViewModel(
+      queue,
+      _filePicker,
+      new WaveformLoader(_conversion, _log, _localization),
+      _localization);
     var outputDirectory = new OutputDirectoryProvider();
     var conversion = new ConversionViewModel(
       queueVm,
@@ -98,10 +104,15 @@ public sealed class MainViewModelTests : IDisposable
       _conversion,
       new ConversionRequestFactory(),
       runController ?? new ConversionRunController(_conversion, _log),
-            _log,
-      outputDirectory);
-    var playback = new PlaybackViewModel(queueVm, conversion, new PlaybackCoordinator(_playback, _log));
-    var presets = new PresetViewModel(conversion, new PresetCatalog());
+      _log,
+      outputDirectory,
+      _localization);
+    var playback = new PlaybackViewModel(
+      queueVm,
+      conversion,
+      new PlaybackCoordinator(_playback, _log, _localization),
+      _localization);
+    var presets = new PresetViewModel(conversion, new PresetCatalog(), _localization);
     var settings = new SettingsViewModel(
       _settings,
       _filePicker,
@@ -109,8 +120,16 @@ public sealed class MainViewModelTests : IDisposable
       conversion,
       presets,
       _log,
-      outputDirectory);
-    return new MainViewModel(queueVm, conversion, playback, presets, settings, new LogViewModel(_log));
+      outputDirectory,
+      _localization);
+    return new MainViewModel(
+      queueVm,
+      conversion,
+      playback,
+      presets,
+      settings,
+      new LogViewModel(_log),
+      _localization);
   }
 
   private string CreateFile(string name)

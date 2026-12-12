@@ -10,6 +10,9 @@
   <ItemGroup>
     <Compile Include="..\Shared\TempDirectory.cs" Link="TempDirectory.cs" />
     <Compile Include="..\Shared\FakeProcessRunner.cs" Link="Fakes\FakeProcessRunner.cs" />
+    <None Include="..\..\src\GoldsrcSoundConverter.App\MainWindow.axaml"
+          Link="MainWindow.axaml"
+          CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

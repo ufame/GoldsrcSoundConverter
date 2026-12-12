@@ -1,7 +1,11 @@
 [Desktop Entry]
 Type=Application
 Name=GoldSrc Sound Converter
+Name[ru]=GoldSrc Sound Converter
+Name[en]=GoldSrc Sound Converter
 Comment=Конвертер звуков и музыки для Counter-Strike 1.6
+Comment[ru]=Конвертер звуков и музыки для Counter-Strike 1.6
+Comment[en]=Sound and music converter for Counter-Strike 1.6
 Exec=GoldsrcSoundConverter
 Icon=goldsrc-sound-converter
 Terminal=false

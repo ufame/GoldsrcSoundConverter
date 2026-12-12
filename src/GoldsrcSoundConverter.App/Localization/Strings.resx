@@ -1,0 +1,407 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="App_Title" xml:space="preserve">
+    <value>GoldSrc Sound Converter — конвертер звуков для CS 1.6</value>
+  </data>
+  <data name="Main_AddFiles" xml:space="preserve">
+    <value>Добавить файлы</value>
+  </data>
+  <data name="Main_AddFolder" xml:space="preserve">
+    <value>Добавить папку</value>
+  </data>
+  <data name="Main_Remove" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="Main_Clear" xml:space="preserve">
+    <value>Очистить</value>
+  </data>
+  <data name="Main_StartConversion" xml:space="preserve">
+    <value>▶ Начать конвертацию</value>
+  </data>
+  <data name="Main_Cancel" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="Main_OpenFolder" xml:space="preserve">
+    <value>Открыть папку</value>
+  </data>
+  <data name="Main_SaveSettings" xml:space="preserve">
+    <value>Сохранить настройки</value>
+  </data>
+  <data name="Main_LanguageTooltip" xml:space="preserve">
+    <value>Язык интерфейса</value>
+  </data>
+  <data name="Main_BrowseTooltip" xml:space="preserve">
+    <value>Обзор…</value>
+  </data>
+  <data name="Output_FormatHeader" xml:space="preserve">
+    <value>ВЫХОД</value>
+  </data>
+  <data name="Output_Preset" xml:space="preserve">
+    <value>Пресет</value>
+  </data>
+  <data name="Output_SampleRate" xml:space="preserve">
+    <value>Частота дискретизации</value>
+  </data>
+  <data name="Output_Channels" xml:space="preserve">
+    <value>Каналы</value>
+  </data>
+  <data name="Output_BitDepth" xml:space="preserve">
+    <value>Разрядность (WAV)</value>
+  </data>
+  <data name="Output_Mp3Bitrate" xml:space="preserve">
+    <value>Битрейт MP3 (CBR)</value>
+  </data>
+  <data name="Processing_Header" xml:space="preserve">
+    <value>ОБРАБОТКА</value>
+  </data>
+  <data name="Processing_NormalizePeak" xml:space="preserve">
+    <value>Нормализовать пик (−0.3 dBFS)</value>
+  </data>
+  <data name="Processing_AsciiNames" xml:space="preserve">
+    <value>ASCII-имена файлов</value>
+  </data>
+  <data name="Processing_LowercaseNames" xml:space="preserve">
+    <value>Нижний регистр имён</value>
+  </data>
+  <data name="Processing_PreserveStructure" xml:space="preserve">
+    <value>Сохранять структуру папок</value>
+  </data>
+  <data name="Output_DestinationHeader" xml:space="preserve">
+    <value>ВЫВОД</value>
+  </data>
+  <data name="Output_Folder" xml:space="preserve">
+    <value>Папка результатов</value>
+  </data>
+  <data name="Output_Collision" xml:space="preserve">
+    <value>При совпадении имён</value>
+  </data>
+  <data name="Output_Parallelism" xml:space="preserve">
+    <value>Параллельных задач</value>
+  </data>
+  <data name="Ffmpeg_Header" xml:space="preserve">
+    <value>FFMPEG</value>
+  </data>
+  <data name="Ffmpeg_CustomPathLabel" xml:space="preserve">
+    <value>Свой ffmpeg (необязательно)</value>
+  </data>
+  <data name="Queue_Column_File" xml:space="preserve">
+    <value>Файл</value>
+  </data>
+  <data name="Queue_Column_Source" xml:space="preserve">
+    <value>Источник</value>
+  </data>
+  <data name="Queue_Column_Duration" xml:space="preserve">
+    <value>Длительность</value>
+  </data>
+  <data name="Queue_Column_Trim" xml:space="preserve">
+    <value>Обрезка</value>
+  </data>
+  <data name="Queue_Column_Size" xml:space="preserve">
+    <value>Размер</value>
+  </data>
+  <data name="Queue_Column_Progress" xml:space="preserve">
+    <value>Прогресс</value>
+  </data>
+  <data name="Queue_Column_Status" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="Tab_Editor" xml:space="preserve">
+    <value>Редактор</value>
+  </data>
+  <data name="Tab_Log" xml:space="preserve">
+    <value>Журнал</value>
+  </data>
+  <data name="Editor_Play" xml:space="preserve">
+    <value>▶ Играть</value>
+  </data>
+  <data name="Editor_Pause" xml:space="preserve">
+    <value>⏸ Пауза</value>
+  </data>
+  <data name="Editor_Stop" xml:space="preserve">
+    <value>■ Стоп</value>
+  </data>
+  <data name="Editor_PlaySelection" xml:space="preserve">
+    <value>▶ Играть выделенное</value>
+  </data>
+  <data name="Editor_PreviewResult" xml:space="preserve">
+    <value>▶ Результат</value>
+  </data>
+  <data name="Editor_PreviewResultTooltip" xml:space="preserve">
+    <value>С учётом обрезки, fade и pitch</value>
+  </data>
+  <data name="Editor_SetTrimStart" xml:space="preserve">
+    <value>Начало ← позиция</value>
+  </data>
+  <data name="Editor_SetTrimEnd" xml:space="preserve">
+    <value>Конец ← позиция</value>
+  </data>
+  <data name="Editor_ResetTrim" xml:space="preserve">
+    <value>Сбросить обрезку</value>
+  </data>
+  <data name="Editor_FadeIn" xml:space="preserve">
+    <value>Fade in</value>
+  </data>
+  <data name="Editor_FadeOut" xml:space="preserve">
+    <value>Fade out</value>
+  </data>
+  <data name="Editor_Pitch" xml:space="preserve">
+    <value>Pitch</value>
+  </data>
+  <data name="Editor_SecondsShort" xml:space="preserve">
+    <value>с</value>
+  </data>
+  <data name="Editor_Semitones" xml:space="preserve">
+    <value>полутонов</value>
+  </data>
+  <data name="Editor_ResetEffects" xml:space="preserve">
+    <value>Сбросить эффекты</value>
+  </data>
+  <data name="Editor_ApplyToAll" xml:space="preserve">
+    <value>Ко всем</value>
+  </data>
+  <data name="Editor_Volume" xml:space="preserve">
+    <value>Громкость</value>
+  </data>
+  <data name="Editor_HelpText" xml:space="preserve">
+    <value>Fade и pitch применяются при конвертации и в «▶ Результат». «▶ Играть» проигрывает исходник без обработки. ЛКМ — курсор, протяжка — выделение, края — обрезка.</value>
+  </data>
+  <data name="Waveform_NoData" xml:space="preserve">
+    <value>Нет данных волновой формы</value>
+  </data>
+  <data name="Channels_Mono" xml:space="preserve">
+    <value>mono (3D-звуки, обязательно)</value>
+  </data>
+  <data name="Channels_Stereo" xml:space="preserve">
+    <value>stereo (музыка/2D)</value>
+  </data>
+  <data name="BitDepth_16" xml:space="preserve">
+    <value>16-bit (рекомендуется)</value>
+  </data>
+  <data name="BitDepth_8" xml:space="preserve">
+    <value>8-bit (меньше размер)</value>
+  </data>
+  <data name="Collision_Rename" xml:space="preserve">
+    <value>Переименовать (_1, _2…)</value>
+  </data>
+  <data name="Collision_Overwrite" xml:space="preserve">
+    <value>Перезаписать</value>
+  </data>
+  <data name="Collision_Skip" xml:space="preserve">
+    <value>Пропустить</value>
+  </data>
+  <data name="Status_Ready" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Log_Ready" xml:space="preserve">
+    <value>Готово к работе. Перетащите файлы в окно или нажмите «Добавить файлы».</value>
+  </data>
+  <data name="Status_ChooseOutputFolder" xml:space="preserve">
+    <value>Укажите папку результатов</value>
+  </data>
+  <data name="Status_CreateOutputFolderFailed" xml:space="preserve">
+    <value>Не удалось создать папку результатов: {0}</value>
+    <comment>{0} — текст ошибки</comment>
+  </data>
+  <data name="Status_PreparingFfmpeg" xml:space="preserve">
+    <value>Подготовка FFmpeg…</value>
+  </data>
+  <data name="Status_Converting" xml:space="preserve">
+    <value>Конвертация…</value>
+  </data>
+  <data name="Status_ConversionCancelled" xml:space="preserve">
+    <value>Конвертация отменена</value>
+  </data>
+  <data name="Status_ConversionDone" xml:space="preserve">
+    <value>Готово: успешно {0}, ошибок {1}, пропущено {2}</value>
+    <comment>{0} — успешно, {1} — ошибок, {2} — пропущено</comment>
+  </data>
+  <data name="Status_ErrorFormat" xml:space="preserve">
+    <value>Ошибка: {0}</value>
+    <comment>{0} — текст ошибки</comment>
+  </data>
+  <data name="Status_Cancelling" xml:space="preserve">
+    <value>Отмена…</value>
+  </data>
+  <data name="Ffmpeg_StatusReady" xml:space="preserve">
+    <value>FFmpeg: готов</value>
+  </data>
+  <data name="Ffmpeg_StatusWillDownload" xml:space="preserve">
+    <value>FFmpeg: будет загружен при первой конвертации</value>
+  </data>
+  <data name="Ffmpeg_DownloadHint" xml:space="preserve">
+    <value>Автозагрузка (~80 МБ) при первом запуске конвертации или укажите свой ffmpeg.exe.</value>
+  </data>
+  <data name="Ffmpeg_ProgressFormat" xml:space="preserve">
+    <value>{0} {1:P0}</value>
+    <comment>{0} — стадия, {1} — процент</comment>
+  </data>
+  <data name="Dialog_ChooseFfmpeg" xml:space="preserve">
+    <value>Выберите ffmpeg</value>
+  </data>
+  <data name="Status_WaitForConversion" xml:space="preserve">
+    <value>Дождитесь окончания конвертации</value>
+  </data>
+  <data name="Status_FilesAdded" xml:space="preserve">
+    <value>Добавлено файлов: {0}</value>
+    <comment>{0} — количество файлов</comment>
+  </data>
+  <data name="Status_NoNewFiles" xml:space="preserve">
+    <value>Новые файлы не найдены</value>
+  </data>
+  <data name="Dialog_ChooseSoundsFolder" xml:space="preserve">
+    <value>Выберите папку со звуками</value>
+  </data>
+  <data name="Status_QueueCleared" xml:space="preserve">
+    <value>Очередь очищена</value>
+  </data>
+  <data name="Queue_InfoFormat" xml:space="preserve">
+    <value>{0} · {1} Гц · {2} · {3}</value>
+    <comment>{0} — кодек, {1} — частота, {2} — каналы, {3} — битрейт</comment>
+  </data>
+  <data name="Status_Queued" xml:space="preserve">
+    <value>В очереди</value>
+  </data>
+  <data name="Status_Analyzing" xml:space="preserve">
+    <value>Анализ…</value>
+  </data>
+  <data name="Status_Normalizing" xml:space="preserve">
+    <value>Нормализация…</value>
+  </data>
+  <data name="Status_ConvertingItem" xml:space="preserve">
+    <value>Конвертация…</value>
+  </data>
+  <data name="Status_Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Status_Skipped" xml:space="preserve">
+    <value>Пропущен</value>
+  </data>
+  <data name="Status_Error" xml:space="preserve">
+    <value>Ошибка</value>
+  </data>
+  <data name="Status_ErrorWithMessage" xml:space="preserve">
+    <value>Ошибка: {0}</value>
+    <comment>{0} — текст ошибки</comment>
+  </data>
+  <data name="Queue_SizeMbFormat" xml:space="preserve">
+    <value>{0:0.0} МБ</value>
+    <comment>{0} — размер в мегабайтах</comment>
+  </data>
+  <data name="Queue_SizeKbFormat" xml:space="preserve">
+    <value>{0:0} КБ</value>
+    <comment>{0} — размер в килобайтах</comment>
+  </data>
+  <data name="Editor_NoSelection" xml:space="preserve">
+    <value>Выберите файл в очереди</value>
+  </data>
+  <data name="Status_RenderingResult" xml:space="preserve">
+    <value>Рендер результата…</value>
+  </data>
+  <data name="Status_EffectsReset" xml:space="preserve">
+    <value>Эффекты сброшены</value>
+  </data>
+  <data name="Status_EffectsAppliedToAll" xml:space="preserve">
+    <value>Эффекты применены ко всем файлам</value>
+  </data>
+  <data name="Status_PlayingResult" xml:space="preserve">
+    <value>Воспроизведение результата</value>
+  </data>
+  <data name="Status_TrimStart" xml:space="preserve">
+    <value>Начало обрезки: {0}</value>
+    <comment>{0} — время</comment>
+  </data>
+  <data name="Status_TrimEnd" xml:space="preserve">
+    <value>Конец обрезки: {0}</value>
+    <comment>{0} — время</comment>
+  </data>
+  <data name="Status_TrimReset" xml:space="preserve">
+    <value>Обрезка сброшена</value>
+  </data>
+  <data name="Status_PreviewError" xml:space="preserve">
+    <value>Ошибка предпросмотра: {0}</value>
+    <comment>{0} — текст ошибки</comment>
+  </data>
+  <data name="Log_AddFileFailed" xml:space="preserve">
+    <value>Не удалось добавить «{0}»: {1}</value>
+    <comment>{0} — путь, {1} — текст ошибки</comment>
+  </data>
+  <data name="Log_AnalyzeFailed" xml:space="preserve">
+    <value>Не удалось проанализировать {0}: {1}</value>
+    <comment>{0} — файл, {1} — текст ошибки</comment>
+  </data>
+  <data name="Log_WaveformUnavailable" xml:space="preserve">
+    <value>Волновая форма недоступна для {0}: {1}</value>
+    <comment>{0} — файл, {1} — текст ошибки</comment>
+  </data>
+  <data name="Dialog_AudioAndVideo" xml:space="preserve">
+    <value>Аудио и видео</value>
+  </data>
+  <data name="Dialog_ChooseAudioFiles" xml:space="preserve">
+    <value>Выберите звуковые файлы</value>
+  </data>
+  <data name="Dialog_ChooseFolder" xml:space="preserve">
+    <value>Выберите папку</value>
+  </data>
+  <data name="Dialog_ChooseOutputFolder" xml:space="preserve">
+    <value>Папка для результатов</value>
+  </data>
+  <data name="Status_OutputFolderMissing" xml:space="preserve">
+    <value>Папка результатов ещё не создана</value>
+  </data>
+  <data name="Status_OpenFolderFailed" xml:space="preserve">
+    <value>Не удалось открыть папку: {0}</value>
+    <comment>{0} — текст ошибки</comment>
+  </data>
+  <data name="Status_SettingsSaved" xml:space="preserve">
+    <value>Настройки сохранены</value>
+  </data>
+  <data name="Status_SettingsSaveFailed" xml:space="preserve">
+    <value>Не удалось сохранить настройки: {0}</value>
+    <comment>{0} — текст ошибки</comment>
+  </data>
+  <data name="Status_LanguageChanged" xml:space="preserve">
+    <value>Язык интерфейса изменён</value>
+  </data>
+  <data name="Error_PreviewPrepareFailed" xml:space="preserve">
+    <value>Не удалось подготовить предпросмотр.</value>
+  </data>
+  <data name="Error_CreateResultFailed" xml:space="preserve">
+    <value>Не удалось создать результат.</value>
+  </data>
+  <data name="Preset_wav-sound" xml:space="preserve">
+    <value>WAV — звуки (22050 Hz, 16-bit, mono)</value>
+  </data>
+  <data name="Preset_wav-voice" xml:space="preserve">
+    <value>WAV — голос/интерфейс (11025 Hz, 16-bit, mono)</value>
+  </data>
+  <data name="Preset_wav-lite" xml:space="preserve">
+    <value>WAV — экономичный (22050 Hz, 8-bit, mono)</value>
+  </data>
+  <data name="Preset_wav-stereo" xml:space="preserve">
+    <value>WAV — музыка/2D (44100 Hz, 16-bit, stereo)</value>
+  </data>
+  <data name="Preset_mp3-music" xml:space="preserve">
+    <value>MP3 — музыка (44100 Hz, CBR 128k, stereo)</value>
+  </data>
+  <data name="Preset_mp3-music-hq" xml:space="preserve">
+    <value>MP3 — музыка HQ (44100 Hz, CBR 192k, stereo)</value>
+  </data>
+  <data name="Preset_mp3-voice" xml:space="preserve">
+    <value>MP3 — голос/радио (22050 Hz, CBR 64k, mono)</value>
+  </data>
+  <data name="Preset_custom" xml:space="preserve">
+    <value>Свои параметры</value>
+  </data>
+</root>

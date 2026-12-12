@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GoldsrcSoundConverter.App.Infrastructure.FilePicker;
 using GoldsrcSoundConverter.App.Infrastructure.Shell;
+using GoldsrcSoundConverter.App.Localization;
 using GoldsrcSoundConverter.App.Services;
 using GoldsrcSoundConverter.Core.Models;
 using GoldsrcSoundConverter.Core.Settings;
@@ -18,6 +19,7 @@ public sealed partial class SettingsViewModel : ObservableObject
   private readonly PresetViewModel _presets;
   private readonly ILogBuffer _log;
   private readonly OutputDirectoryProvider _outputDirectoryProvider;
+  private readonly ILocalizationService _localization;
 
   public SettingsViewModel(
     ISettingsStore settingsStore,
@@ -26,7 +28,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     ConversionViewModel conversion,
     PresetViewModel presets,
     ILogBuffer log,
-    OutputDirectoryProvider outputDirectoryProvider)
+    OutputDirectoryProvider outputDirectoryProvider,
+    ILocalizationService localization)
   {
     _settingsStore = settingsStore;
     _filePicker = filePicker;
@@ -35,19 +38,26 @@ public sealed partial class SettingsViewModel : ObservableObject
     _presets = presets;
     _log = log;
     _outputDirectoryProvider = outputDirectoryProvider;
+    _localization = localization;
 
     var settings = _settingsStore.Load();
     InitialWindowWidth = settings.WindowWidth > 400 ? settings.WindowWidth : 1400;
     InitialWindowHeight = settings.WindowHeight > 300 ? settings.WindowHeight : 900;
     Apply(settings);
+    _selectedLanguage = _localization.CurrentLanguage;
   }
 
   public double InitialWindowWidth { get; }
 
   public double InitialWindowHeight { get; }
 
+  public IReadOnlyList<LanguageOption> Languages => _localization.Languages;
+
   [ObservableProperty]
   private string _outputDirectory = string.Empty;
+
+  [ObservableProperty]
+  private LanguageOption? _selectedLanguage;
 
   public event EventHandler<string>? StatusChanged;
 
@@ -63,6 +73,7 @@ public sealed partial class SettingsViewModel : ObservableObject
       var settings = new AppSettings
       {
         FfmpegCustomPath = _conversion.FfmpegCustomPath,
+        Language = _localization.LanguageCode,
         OutputDirectory = OutputDirectory,
         Format = _conversion.Format,
         PresetId = _presets.SelectedItem?.Id ?? Cs16Presets.CustomId,
@@ -93,7 +104,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
     catch (Exception ex)
     {
-      _log.Add("Не удалось сохранить настройки: " + ex.Message);
+      _log.Add(_localization.Format("Status_SettingsSaveFailed", ex.Message));
       return false;
     }
   }
@@ -101,7 +112,9 @@ public sealed partial class SettingsViewModel : ObservableObject
   [RelayCommand]
   private async Task BrowseOutputDirectoryAsync()
   {
-    var folder = await _filePicker.PickFolderAsync("Папка для результатов", OutputDirectory);
+    var folder = await _filePicker.PickFolderAsync(
+      _localization["Dialog_ChooseOutputFolder"],
+      OutputDirectory);
     if (folder is not null)
     {
       OutputDirectory = folder;
@@ -115,7 +128,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
       if (!Directory.Exists(OutputDirectory))
       {
-        StatusChanged?.Invoke(this, "Папка результатов ещё не создана");
+        StatusChanged?.Invoke(this, _localization["Status_OutputFolderMissing"]);
         return;
       }
 
@@ -123,7 +136,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
     catch (Exception ex)
     {
-      StatusChanged?.Invoke(this, "Не удалось открыть папку: " + ex.Message);
+      StatusChanged?.Invoke(
+        this,
+        _localization.Format("Status_OpenFolderFailed", ex.Message));
     }
   }
 
@@ -132,7 +147,7 @@ public sealed partial class SettingsViewModel : ObservableObject
   {
     if (Save())
     {
-      StatusChanged?.Invoke(this, "Настройки сохранены");
+      StatusChanged?.Invoke(this, _localization["Status_SettingsSaved"]);
     }
   }
 
@@ -172,5 +187,31 @@ public sealed partial class SettingsViewModel : ObservableObject
   {
     _outputDirectoryProvider.Value = value;
     _conversion.RecalculateTargetSizes();
+  }
+
+  partial void OnSelectedLanguageChanged(LanguageOption? value)
+  {
+    if (value is null
+      || string.Equals(value.Code, _localization.LanguageCode, StringComparison.Ordinal))
+    {
+      return;
+    }
+
+    _localization.SetLanguage(value.Code);
+    PersistLanguage();
+  }
+
+  private void PersistLanguage()
+  {
+    try
+    {
+      var settings = _settingsStore.Load();
+      settings.Language = _localization.LanguageCode;
+      _settingsStore.Save(settings);
+    }
+    catch (Exception ex)
+    {
+      _log.Add(_localization.Format("Status_SettingsSaveFailed", ex.Message));
+    }
   }
 }

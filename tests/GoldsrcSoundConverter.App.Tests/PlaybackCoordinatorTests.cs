@@ -1,3 +1,4 @@
+using GoldsrcSoundConverter.App.Localization;
 using GoldsrcSoundConverter.App.Services;
 using GoldsrcSoundConverter.App.ViewModels;
 using GoldsrcSoundConverter.Core.Models;
@@ -9,6 +10,7 @@ public sealed class PlaybackCoordinatorTests : IDisposable
 {
   private readonly FakePlaybackController _playback = new();
   private readonly LogBuffer _log = new();
+  private readonly ILocalizationService _localization = TestLocalization.Create();
 
   public void Dispose()
   {
@@ -17,12 +19,12 @@ public sealed class PlaybackCoordinatorTests : IDisposable
 
   private PlaybackCoordinator CreateCoordinator()
   {
-    return new PlaybackCoordinator(_playback, _log);
+    return new PlaybackCoordinator(_playback, _log, _localization);
   }
 
-  private static QueueItemViewModel Item()
+  private QueueItemViewModel Item()
   {
-    return new QueueItemViewModel(@"C:\in\clip.ogg", null)
+    return new QueueItemViewModel(@"C:\in\clip.ogg", null, _localization)
     {
       TrimEndSeconds = 10,
     };

@@ -28,6 +28,12 @@ public sealed class WaveformControl : Control
   private static readonly Cursor MoveCursor = new(StandardCursorType.SizeAll);
   private static readonly Cursor SelectCursor = new(StandardCursorType.Cross);
 
+  public string? PlaceholderText
+  {
+    get => GetValue(PlaceholderTextProperty);
+    set => SetValue(PlaceholderTextProperty, value);
+  }
+
   private enum DragMode
   {
     None,
@@ -68,6 +74,9 @@ public sealed class WaveformControl : Control
   public static readonly StyledProperty<System.Windows.Input.ICommand?> SeekCommandProperty =
     AvaloniaProperty.Register<WaveformControl, System.Windows.Input.ICommand?>(nameof(SeekCommand));
 
+  public static readonly StyledProperty<string?> PlaceholderTextProperty =
+    AvaloniaProperty.Register<WaveformControl, string?>(nameof(PlaceholderText));
+
   static WaveformControl()
   {
     AffectsRender<WaveformControl>(
@@ -75,7 +84,8 @@ public sealed class WaveformControl : Control
       DurationSecondsProperty,
       SelectionStartSecondsProperty,
       SelectionEndSecondsProperty,
-      PositionSecondsProperty);
+      PositionSecondsProperty,
+      PlaceholderTextProperty);
   }
 
   public WaveformData? Waveform
@@ -442,10 +452,10 @@ public sealed class WaveformControl : Control
     drawingContext.DrawLine(pen, new Point(x, 1), new Point(x, height - 1));
   }
 
-  private static void DrawPlaceholder(DrawingContext drawingContext, double width, double height)
+  private void DrawPlaceholder(DrawingContext drawingContext, double width, double height)
   {
     var text = new FormattedText(
-      "Нет данных волновой формы",
+      PlaceholderText ?? string.Empty,
       CultureInfo.CurrentUICulture,
       FlowDirection.LeftToRight,
       new Typeface("Segoe UI"),

@@ -1,4 +1,5 @@
-﻿using GoldsrcSoundConverter.App.Services;
+﻿using GoldsrcSoundConverter.App.Localization;
+using GoldsrcSoundConverter.App.Services;
 using GoldsrcSoundConverter.App.ViewModels;
 using GoldsrcSoundConverter.Core.Models;
 using GoldsrcSoundConverter.Tests.Fakes;
@@ -12,6 +13,7 @@ public sealed class ConversionViewModelTests : IDisposable
   private readonly FakeFilePicker _filePicker = new();
   private readonly FakeConversionService _conversion = new();
   private readonly LogBuffer _log = new();
+  private readonly ILocalizationService _localization = TestLocalization.Create();
 
   public void Dispose()
   {
@@ -220,10 +222,25 @@ public sealed class ConversionViewModelTests : IDisposable
   }
 
   [Fact]
+  public void LanguageChangeRefreshesOptionDisplaysInPlace()
+  {
+    var vm = CreateConversion(out _);
+    var channels = vm.ChannelOptions[0];
+
+    Assert.Contains("3D-звуки", channels.Display);
+
+    _localization.SetLanguage("en");
+    vm.RefreshLocalization();
+
+    Assert.Contains("3D sounds", channels.Display);
+    Assert.Same(channels, vm.ChannelOptions[0]);
+  }
+
+  [Fact]
   public void BeginRunMapsTrimsAndKnownInfo()
   {
     var vm = CreateConversion(out var ctx);
-    var item = new QueueItemViewModel(@"C:\in\clip.ogg", @"C:\in")
+    var item = new QueueItemViewModel(@"C:\in\clip.ogg", @"C:\in", _localization)
     {
       TrimStartSeconds = 1,
       TrimEndSeconds = 4,
@@ -368,9 +385,9 @@ public sealed class ConversionViewModelTests : IDisposable
     return new ProbeResult(id, new AudioInfo(path, "wav", "pcm_s16le", TimeSpan.FromSeconds(10), 22050, 1, 352800, 100));
   }
 
-  private static QueueItemViewModel AddItem(QueueViewModel queue, string path)
+  private QueueItemViewModel AddItem(QueueViewModel queue, string path)
   {
-    var item = new QueueItemViewModel(path, null);
+    var item = new QueueItemViewModel(path, null, _localization);
     queue.Items.Add(item);
     return item;
   }
@@ -380,8 +397,12 @@ public sealed class ConversionViewModelTests : IDisposable
     IConversionRunController? runController = null,
     string outputDirectory = @"C:\out")
   {
-    var queue = new QueueManager(_conversion, _log);
-    var queueVm = new QueueViewModel(queue, _filePicker, new WaveformLoader(_conversion, _log));
+    var queue = new QueueManager(_conversion, _log, _localization);
+    var queueVm = new QueueViewModel(
+      queue,
+      _filePicker,
+      new WaveformLoader(_conversion, _log, _localization),
+      _localization);
     context = new Context(queueVm);
     return new ConversionViewModel(
       queueVm,
@@ -389,8 +410,9 @@ public sealed class ConversionViewModelTests : IDisposable
       _conversion,
       new ConversionRequestFactory(),
       runController ?? new ConversionRunController(_conversion, _log),
-            _log,
-      new OutputDirectoryProvider { Value = outputDirectory });
+      _log,
+      new OutputDirectoryProvider { Value = outputDirectory },
+      _localization);
   }
 
   private string CreateFile(string name)

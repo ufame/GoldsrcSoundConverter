@@ -1,4 +1,5 @@
-﻿using GoldsrcSoundConverter.App.Services;
+﻿using GoldsrcSoundConverter.App.Localization;
+using GoldsrcSoundConverter.App.Services;
 using GoldsrcSoundConverter.App.ViewModels;
 using GoldsrcSoundConverter.Core.Models;
 using GoldsrcSoundConverter.Tests.Fakes;
@@ -13,6 +14,7 @@ public sealed class PlaybackViewModelTests : IDisposable
   private readonly FakeConversionService _conversion = new();
   private readonly FakePlaybackController _playback = new();
   private readonly LogBuffer _log = new();
+  private readonly ILocalizationService _localization = TestLocalization.Create();
 
   public void Dispose()
   {
@@ -244,8 +246,12 @@ public sealed class PlaybackViewModelTests : IDisposable
 
   private (PlaybackViewModel ViewModel, QueueViewModel Queue) CreateViewModel()
   {
-    var queue = new QueueManager(_conversion, _log);
-    var queueVm = new QueueViewModel(queue, _filePicker, new WaveformLoader(_conversion, _log));
+    var queue = new QueueManager(_conversion, _log, _localization);
+    var queueVm = new QueueViewModel(
+      queue,
+      _filePicker,
+      new WaveformLoader(_conversion, _log, _localization),
+      _localization);
     var outputDirectory = new OutputDirectoryProvider { Value = _temp.Path };
     var conversion = new ConversionViewModel(
       queueVm,
@@ -253,9 +259,16 @@ public sealed class PlaybackViewModelTests : IDisposable
       _conversion,
       new ConversionRequestFactory(),
       new ConversionRunController(_conversion, _log),
-            _log,
-      outputDirectory);
-    return (new PlaybackViewModel(queueVm, conversion, new PlaybackCoordinator(_playback, _log)), queueVm);
+      _log,
+      outputDirectory,
+      _localization);
+    return (
+      new PlaybackViewModel(
+        queueVm,
+        conversion,
+        new PlaybackCoordinator(_playback, _log, _localization),
+        _localization),
+      queueVm);
   }
 
   private string CreateFile(string name)

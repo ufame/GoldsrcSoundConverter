@@ -5,6 +5,7 @@ namespace GoldsrcSoundConverter.Core.Settings;
 public sealed class AppSettings
 {
   public string? FfmpegCustomPath { get; set; }
+  public string? Language { get; set; }
   public string OutputDirectory { get; set; } = string.Empty;
   public OutputAudioFormat Format { get; set; } = OutputAudioFormat.Wav;
   public string PresetId { get; set; } = "wav-sound";

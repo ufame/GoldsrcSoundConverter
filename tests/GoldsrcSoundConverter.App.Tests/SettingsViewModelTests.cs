@@ -1,4 +1,5 @@
-﻿using GoldsrcSoundConverter.App.Services;
+﻿using GoldsrcSoundConverter.App.Localization;
+using GoldsrcSoundConverter.App.Services;
 using GoldsrcSoundConverter.App.ViewModels;
 using GoldsrcSoundConverter.Core.Models;
 using GoldsrcSoundConverter.Tests.Fakes;
@@ -14,6 +15,7 @@ public sealed class SettingsViewModelTests : IDisposable
   private readonly FakeFolderLauncher _folderLauncher = new();
   private readonly FakeConversionService _conversionService = new();
   private readonly LogBuffer _log = new();
+  private readonly ILocalizationService _localization = TestLocalization.Create();
 
   public void Dispose()
   {
@@ -148,8 +150,12 @@ public sealed class SettingsViewModelTests : IDisposable
 
   private Context CreateViewModel()
   {
-    var queue = new QueueManager(_conversionService, _log);
-    var queueVm = new QueueViewModel(queue, _filePicker, new WaveformLoader(_conversionService, _log));
+    var queue = new QueueManager(_conversionService, _log, _localization);
+    var queueVm = new QueueViewModel(
+      queue,
+      _filePicker,
+      new WaveformLoader(_conversionService, _log, _localization),
+      _localization);
     var outputDirectory = new OutputDirectoryProvider();
     var conversion = new ConversionViewModel(
       queueVm,
@@ -157,9 +163,10 @@ public sealed class SettingsViewModelTests : IDisposable
       _conversionService,
       new ConversionRequestFactory(),
       new ConversionRunController(_conversionService, _log),
-            _log,
-      outputDirectory);
-    var presets = new PresetViewModel(conversion, new PresetCatalog());
+      _log,
+      outputDirectory,
+      _localization);
+    var presets = new PresetViewModel(conversion, new PresetCatalog(), _localization);
     var vm = new SettingsViewModel(
       _settings,
       _filePicker,
@@ -167,7 +174,8 @@ public sealed class SettingsViewModelTests : IDisposable
       conversion,
       presets,
       _log,
-      outputDirectory);
+      outputDirectory,
+      _localization);
     return new Context(vm, conversion, presets, outputDirectory);
   }
 

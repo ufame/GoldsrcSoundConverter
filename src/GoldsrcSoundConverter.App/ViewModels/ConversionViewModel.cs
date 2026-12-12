@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GoldsrcSoundConverter.App.Infrastructure.FilePicker;
+using GoldsrcSoundConverter.App.Localization;
 using GoldsrcSoundConverter.App.Services;
 using GoldsrcSoundConverter.Core.Audio;
 using GoldsrcSoundConverter.Core.Ffmpeg;
@@ -18,6 +19,7 @@ public sealed partial class ConversionViewModel : ObservableObject, IDisposable
   private readonly IConversionRunController _runController;
   private readonly ILogBuffer _log;
   private readonly OutputDirectoryProvider _outputDirectory;
+  private readonly ILocalizationService _localization;
 
   private QueueItemViewModel[] _runItems = Array.Empty<QueueItemViewModel>();
   private Dictionary<Guid, QueueItemViewModel> _runItemsById = new();
@@ -29,7 +31,8 @@ public sealed partial class ConversionViewModel : ObservableObject, IDisposable
     IConversionRequestFactory requestFactory,
     IConversionRunController runController,
     ILogBuffer log,
-    OutputDirectoryProvider outputDirectory)
+    OutputDirectoryProvider outputDirectory,
+    ILocalizationService localization)
   {
     _queue = queue;
     _filePicker = filePicker;
@@ -38,6 +41,45 @@ public sealed partial class ConversionViewModel : ObservableObject, IDisposable
     _runController = runController;
     _log = log;
     _outputDirectory = outputDirectory;
+    _localization = localization;
+
+    ChannelOptions = new[]
+    {
+      new DisplayOption<TargetChannels>(
+        "Channels_Mono",
+        _localization["Channels_Mono"],
+        TargetChannels.Mono),
+      new DisplayOption<TargetChannels>(
+        "Channels_Stereo",
+        _localization["Channels_Stereo"],
+        TargetChannels.Stereo),
+    };
+    BitDepthOptions = new[]
+    {
+      new DisplayOption<TargetBitDepth>(
+        "BitDepth_16",
+        _localization["BitDepth_16"],
+        TargetBitDepth.Sixteen),
+      new DisplayOption<TargetBitDepth>(
+        "BitDepth_8",
+        _localization["BitDepth_8"],
+        TargetBitDepth.Eight),
+    };
+    CollisionOptions = new[]
+    {
+      new DisplayOption<CollisionPolicy>(
+        "Collision_Rename",
+        _localization["Collision_Rename"],
+        CollisionPolicy.Rename),
+      new DisplayOption<CollisionPolicy>(
+        "Collision_Overwrite",
+        _localization["Collision_Overwrite"],
+        CollisionPolicy.Overwrite),
+      new DisplayOption<CollisionPolicy>(
+        "Collision_Skip",
+        _localization["Collision_Skip"],
+        CollisionPolicy.Skip),
+    };
 
     _queue.ItemsChanged += OnQueueItemsChanged;
     _runController.BusyChanged += OnRunControllerBusyChanged;
@@ -51,24 +93,11 @@ public sealed partial class ConversionViewModel : ObservableObject, IDisposable
 
   public IReadOnlyList<int> ParallelismOptions { get; } = new[] { 1, 2, 3, 4, 6, 8, 12, 16 };
 
-  public IReadOnlyList<DisplayOption<TargetChannels>> ChannelOptions { get; } = new[]
-  {
-    new DisplayOption<TargetChannels>("mono (3D-звуки, обязательно)", TargetChannels.Mono),
-    new DisplayOption<TargetChannels>("stereo (музыка/2D)", TargetChannels.Stereo),
-  };
+  public IReadOnlyList<DisplayOption<TargetChannels>> ChannelOptions { get; }
 
-  public IReadOnlyList<DisplayOption<TargetBitDepth>> BitDepthOptions { get; } = new[]
-  {
-    new DisplayOption<TargetBitDepth>("16-bit (рекомендуется)", TargetBitDepth.Sixteen),
-    new DisplayOption<TargetBitDepth>("8-bit (меньше размер)", TargetBitDepth.Eight),
-  };
+  public IReadOnlyList<DisplayOption<TargetBitDepth>> BitDepthOptions { get; }
 
-  public IReadOnlyList<DisplayOption<CollisionPolicy>> CollisionOptions { get; } = new[]
-  {
-    new DisplayOption<CollisionPolicy>("Переименовать (_1, _2…)", CollisionPolicy.Rename),
-    new DisplayOption<CollisionPolicy>("Перезаписать", CollisionPolicy.Overwrite),
-    new DisplayOption<CollisionPolicy>("Пропустить", CollisionPolicy.Skip),
-  };
+  public IReadOnlyList<DisplayOption<CollisionPolicy>> CollisionOptions { get; }
 
   [ObservableProperty]
   private OutputAudioFormat _format = OutputAudioFormat.Wav;
@@ -203,7 +232,7 @@ public sealed partial class ConversionViewModel : ObservableObject, IDisposable
 
     if (string.IsNullOrWhiteSpace(_outputDirectory.Value))
     {
-      StatusChanged?.Invoke(this, "Укажите папку результатов");
+      StatusChanged?.Invoke(this, _localization["Status_ChooseOutputFolder"]);
       return;
     }
 
@@ -213,16 +242,18 @@ public sealed partial class ConversionViewModel : ObservableObject, IDisposable
     }
     catch (Exception ex)
     {
-      StatusChanged?.Invoke(this, "Не удалось создать папку результатов: " + ex.Message);
+      StatusChanged?.Invoke(
+        this,
+        _localization.Format("Status_CreateOutputFolderFailed", ex.Message));
       return;
     }
 
     OverallProgress = 0;
-    StatusChanged?.Invoke(this, "Подготовка FFmpeg…");
+    StatusChanged?.Invoke(this, _localization["Status_PreparingFfmpeg"]);
 
     var options = BuildOptions();
 
-    StatusChanged?.Invoke(this, $"Конвертация: {_queue.Items.Count} файл(ов)…");
+    StatusChanged?.Invoke(this, _localization["Status_Converting"]);
 
     try
     {
@@ -243,13 +274,16 @@ public sealed partial class ConversionViewModel : ObservableObject, IDisposable
       string status;
       if (result.Summary.Cancelled)
       {
-        status = "Конвертация отменена";
+        status = _localization["Status_ConversionCancelled"];
       }
       else
       {
         OverallProgress = 1;
-        status = $"Готово: успешно {result.Summary.Completed}, "
-          + $"ошибок {result.Summary.Failed}, пропущено {result.Summary.Skipped}";
+        status = _localization.Format(
+          "Status_ConversionDone",
+          result.Summary.Completed,
+          result.Summary.Failed,
+          result.Summary.Skipped);
       }
 
       StatusChanged?.Invoke(this, status);
@@ -257,7 +291,7 @@ public sealed partial class ConversionViewModel : ObservableObject, IDisposable
     }
     catch (Exception ex)
     {
-      var status = "Ошибка: " + ex.Message;
+      var status = _localization.Format("Status_ErrorFormat", ex.Message);
       StatusChanged?.Invoke(this, status);
       _log.Add(status);
     }
@@ -270,14 +304,16 @@ public sealed partial class ConversionViewModel : ObservableObject, IDisposable
   [RelayCommand(CanExecute = nameof(IsBusy))]
   private void Cancel()
   {
-    StatusChanged?.Invoke(this, "Отмена…");
+    StatusChanged?.Invoke(this, _localization["Status_Cancelling"]);
     _runController.Cancel();
   }
 
   [RelayCommand]
   private async Task BrowseFfmpegAsync()
   {
-    var file = await _filePicker.PickFileAsync("Выберите ffmpeg", "ffmpeg;ffmpeg.exe");
+    var file = await _filePicker.PickFileAsync(
+      _localization["Dialog_ChooseFfmpeg"],
+      "ffmpeg;ffmpeg.exe");
     if (file is not null)
     {
       FfmpegCustomPath = file;
@@ -396,7 +432,7 @@ public sealed partial class ConversionViewModel : ObservableObject, IDisposable
   private void ApplyBootstrapProgress(BootstrapProgress progress)
   {
     FfmpegStatusText = progress.Percent is double percent
-      ? $"{progress.Stage} {percent:P0}"
+      ? _localization.Format("Ffmpeg_ProgressFormat", progress.Stage, percent)
       : progress.Stage;
 
     if (progress.Percent is double value)
@@ -405,18 +441,42 @@ public sealed partial class ConversionViewModel : ObservableObject, IDisposable
     }
   }
 
+  public void RefreshLocalization()
+  {
+    foreach (var option in ChannelOptions)
+    {
+      option.RefreshDisplay(_localization.Get);
+    }
+
+    foreach (var option in BitDepthOptions)
+    {
+      option.RefreshDisplay(_localization.Get);
+    }
+
+    foreach (var option in CollisionOptions)
+    {
+      option.RefreshDisplay(_localization.Get);
+    }
+
+    if (!IsBusy)
+    {
+      UpdateFfmpegStatus();
+    }
+
+    RecalculateTargetSizes();
+  }
+
   private void UpdateFfmpegStatus()
   {
     if (_conversionService.FfmpegPath is not null && _conversionService.FfprobePath is not null)
     {
-      FfmpegStatusText = "FFmpeg: готов";
+      FfmpegStatusText = _localization["Ffmpeg_StatusReady"];
       FfmpegDownloadText = _conversionService.FfmpegPath;
       return;
     }
 
-    FfmpegStatusText = "FFmpeg: будет загружен при первой конвертации";
-    FfmpegDownloadText = "Автозагрузка (~80 МБ) при первом запуске конвертации "
-      + "или укажите свой ffmpeg.exe.";
+    FfmpegStatusText = _localization["Ffmpeg_StatusWillDownload"];
+    FfmpegDownloadText = _localization["Ffmpeg_DownloadHint"];
   }
 
   private void SetFormat(OutputAudioFormat format)

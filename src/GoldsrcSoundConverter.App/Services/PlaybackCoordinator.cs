@@ -1,3 +1,4 @@
+using GoldsrcSoundConverter.App.Localization;
 using GoldsrcSoundConverter.App.ViewModels;
 using GoldsrcSoundConverter.Core.Ffmpeg;
 using GoldsrcSoundConverter.Core.Models;
@@ -10,13 +11,18 @@ public sealed class PlaybackCoordinator : IPlaybackCoordinator
 
   private readonly IPlaybackController _playback;
   private readonly ILogBuffer _log;
+  private readonly ILocalizationService _localization;
 
   private double _volume = 1.0;
 
-  public PlaybackCoordinator(IPlaybackController playback, ILogBuffer log)
+  public PlaybackCoordinator(
+    IPlaybackController playback,
+    ILogBuffer log,
+    ILocalizationService localization)
   {
     _playback = playback;
     _log = log;
+    _localization = localization;
   }
 
   public double PositionSeconds => _playback.PositionSeconds;
@@ -88,7 +94,7 @@ public sealed class PlaybackCoordinator : IPlaybackCoordinator
 
       _playback.Volume = _volume;
       _playback.Play();
-      return new PlaybackResult(true, "Воспроизведение результата");
+      return new PlaybackResult(true, _localization["Status_PlayingResult"]);
     }
     catch (Exception ex)
     {
@@ -120,7 +126,7 @@ public sealed class PlaybackCoordinator : IPlaybackCoordinator
       ? Math.Clamp(PositionSeconds, 0, upper)
       : Math.Max(0, PositionSeconds);
     item.TrimStartSeconds = value;
-    return "Начало обрезки: " + TimeText.Format(value);
+    return _localization.Format("Status_TrimStart", TimeText.Format(value));
   }
 
   public string SetTrimEnd(QueueItemViewModel item)
@@ -129,14 +135,14 @@ public sealed class PlaybackCoordinator : IPlaybackCoordinator
     var upper = item.DurationSeconds > 0 ? item.DurationSeconds : double.MaxValue;
     var value = Math.Clamp(PositionSeconds, Math.Min(lower, upper), upper);
     item.TrimEndSeconds = value;
-    return "Конец обрезки: " + TimeText.Format(value);
+    return _localization.Format("Status_TrimEnd", TimeText.Format(value));
   }
 
   public string ResetTrim(QueueItemViewModel item)
   {
     item.TrimStartSeconds = 0;
     item.TrimEndSeconds = item.DurationSeconds;
-    return "Обрезка сброшена";
+    return _localization["Status_TrimReset"];
   }
 
   private static (double Start, double End) ResolveSelection(QueueItemViewModel item)
@@ -175,7 +181,7 @@ public sealed class PlaybackCoordinator : IPlaybackCoordinator
 
   private PlaybackResult Failure(Exception ex)
   {
-    var message = "Ошибка предпросмотра: " + ex.Message;
+    var message = _localization.Format("Status_PreviewError", ex.Message);
     _log.Add(message);
     return new PlaybackResult(false, message);
   }

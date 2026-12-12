@@ -1,20 +1,18 @@
 using Avalonia.Platform.Storage;
+using GoldsrcSoundConverter.App.Localization;
 using GoldsrcSoundConverter.Core.Files;
 
 namespace GoldsrcSoundConverter.App.Infrastructure.FilePicker;
 
 public sealed class AvaloniaFilePicker : IFilePicker
 {
-  private static readonly FilePickerFileType AudioFilter = new("Аудио и видео")
-  {
-    Patterns = AudioFileTypes.Patterns.ToArray(),
-  };
-
   private readonly TopLevelAccessor _topLevel;
+  private readonly ILocalizationService _localization;
 
-  public AvaloniaFilePicker(TopLevelAccessor topLevel)
+  public AvaloniaFilePicker(TopLevelAccessor topLevel, ILocalizationService localization)
   {
     _topLevel = topLevel;
+    _localization = localization;
   }
 
   public async Task<IReadOnlyList<string>> PickFilesAsync()
@@ -25,11 +23,16 @@ public sealed class AvaloniaFilePicker : IFilePicker
       return Array.Empty<string>();
     }
 
+    var audioFilter = new FilePickerFileType(_localization["Dialog_AudioAndVideo"])
+    {
+      Patterns = AudioFileTypes.Patterns.ToArray(),
+    };
+
     var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
     {
-      Title = "Выберите звуковые файлы",
+      Title = _localization["Dialog_ChooseAudioFiles"],
       AllowMultiple = true,
-      FileTypeFilter = new[] { AudioFilter, FilePickerFileTypes.All },
+      FileTypeFilter = new[] { audioFilter, FilePickerFileTypes.All },
     }).ConfigureAwait(true);
 
     return files
@@ -62,7 +65,7 @@ public sealed class AvaloniaFilePicker : IFilePicker
     return files.Select(GetLocalPath).FirstOrDefault(path => path is not null);
   }
 
-  public async Task<string?> PickFolderAsync(string title = "Выберите папку", string? initialDirectory = null)
+  public async Task<string?> PickFolderAsync(string? title = null, string? initialDirectory = null)
   {
     var storage = GetStorage();
     if (storage is null)
@@ -78,7 +81,7 @@ public sealed class AvaloniaFilePicker : IFilePicker
 
     var folders = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions
     {
-      Title = title,
+      Title = title ?? _localization["Dialog_ChooseFolder"],
       AllowMultiple = false,
       SuggestedStartLocation = suggestedStart,
     }).ConfigureAwait(true);

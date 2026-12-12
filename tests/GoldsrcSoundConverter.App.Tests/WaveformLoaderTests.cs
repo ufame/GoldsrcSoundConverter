@@ -1,3 +1,4 @@
+using GoldsrcSoundConverter.App.Localization;
 using GoldsrcSoundConverter.App.Services;
 using GoldsrcSoundConverter.App.ViewModels;
 using GoldsrcSoundConverter.Core.Audio;
@@ -12,15 +13,16 @@ public sealed class WaveformLoaderTests
 
   private readonly FakeConversionService _conversion = new();
   private readonly LogBuffer _log = new();
+  private readonly ILocalizationService _localization = TestLocalization.Create();
 
   private WaveformLoader CreateLoader()
   {
-    return new WaveformLoader(_conversion, _log);
+    return new WaveformLoader(_conversion, _log, _localization);
   }
 
-  private static QueueItemViewModel Item()
+  private QueueItemViewModel Item()
   {
-    return new QueueItemViewModel(@"C:\in\clip.ogg", null);
+    return new QueueItemViewModel(@"C:\in\clip.ogg", null, _localization);
   }
 
   [Fact]

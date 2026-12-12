@@ -1,3 +1,4 @@
+using GoldsrcSoundConverter.App.Localization;
 using GoldsrcSoundConverter.App.Services;
 using GoldsrcSoundConverter.Core.Ffmpeg;
 using GoldsrcSoundConverter.Core.Models;
@@ -12,6 +13,7 @@ public sealed class ConversionServiceTests : IDisposable
 
   private readonly TempDirectory _temp = new();
   private readonly TempDirectory _install = new();
+  private readonly ILocalizationService _localization = TestLocalization.Create();
 
   public void Dispose()
   {
@@ -171,7 +173,10 @@ public sealed class ConversionServiceTests : IDisposable
       File.WriteAllText(Path.Combine(_install.Path, FfmpegBootstrapper.FfprobeFileName), string.Empty);
     }
 
-    return new ConversionService(runner, new FfmpegBootstrapper(_install.Path));
+    return new ConversionService(
+      runner,
+      new FfmpegBootstrapper(_install.Path),
+      _localization);
   }
 
   private ConversionOptions Options()

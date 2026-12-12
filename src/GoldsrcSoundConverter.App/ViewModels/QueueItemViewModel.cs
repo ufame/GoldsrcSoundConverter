@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
+using GoldsrcSoundConverter.App.Localization;
 using GoldsrcSoundConverter.Core.Audio;
 using GoldsrcSoundConverter.Core.Models;
 
@@ -8,10 +9,16 @@ namespace GoldsrcSoundConverter.App.ViewModels;
 
 public partial class QueueItemViewModel : ObservableObject
 {
-  public QueueItemViewModel(string sourcePath, string? sourceRoot)
+  private readonly ILocalizationService _localization;
+
+  public QueueItemViewModel(
+    string sourcePath,
+    string? sourceRoot,
+    ILocalizationService localization)
   {
     SourcePath = sourcePath;
     SourceRoot = sourceRoot;
+    _localization = localization;
   }
 
   public Guid Id { get; init; } = Guid.NewGuid();
@@ -89,7 +96,12 @@ public partial class QueueItemViewModel : ObservableObject
 
   public string InfoText => Info is null
     ? "—"
-    : $"{Info.CodecName} · {Info.SampleRate} Гц · {Info.ChannelsText} · {Info.BitRateText}";
+    : _localization.Format(
+      "Queue_InfoFormat",
+      Info.CodecName,
+      Info.SampleRate,
+      Info.ChannelsText,
+      Info.BitRateText);
 
   public string TrimText => HasTrim
     ? $"{TimeText.Format(TrimStartSeconds)}–{TimeText.Format(TrimEndSeconds)}"
@@ -101,13 +113,15 @@ public partial class QueueItemViewModel : ObservableObject
 
   public string StatusText => Stage switch
   {
-    ConversionStage.Pending => "В очереди",
-    ConversionStage.Probing => "Анализ…",
-    ConversionStage.Normalizing => "Нормализация…",
-    ConversionStage.Converting => "Конвертация…",
-    ConversionStage.Completed => "Готово",
-    ConversionStage.Skipped => "Пропущен",
-    ConversionStage.Failed => string.IsNullOrWhiteSpace(Error) ? "Ошибка" : "Ошибка: " + Error,
+    ConversionStage.Pending => _localization["Status_Queued"],
+    ConversionStage.Probing => _localization["Status_Analyzing"],
+    ConversionStage.Normalizing => _localization["Status_Normalizing"],
+    ConversionStage.Converting => _localization["Status_ConvertingItem"],
+    ConversionStage.Completed => _localization["Status_Done"],
+    ConversionStage.Skipped => _localization["Status_Skipped"],
+    ConversionStage.Failed => string.IsNullOrWhiteSpace(Error)
+      ? _localization["Status_Error"]
+      : _localization.Format("Status_ErrorWithMessage", Error),
     _ => "—",
   };
 
@@ -127,12 +141,10 @@ public partial class QueueItemViewModel : ObservableObject
     TargetSizeText = FormatSize(bytes);
   }
 
-  public static string FormatSize(double bytes)
+  public void RefreshLocalization()
   {
-    const double megabyte = 1024 * 1024;
-    return bytes >= megabyte
-      ? (bytes / megabyte).ToString("0.0", CultureInfo.InvariantCulture) + " МБ"
-      : (bytes / 1024).ToString("0", CultureInfo.InvariantCulture) + " КБ";
+    OnPropertyChanged(nameof(InfoText));
+    OnPropertyChanged(nameof(StatusText));
   }
 
   partial void OnInfoChanged(AudioInfo? value)
@@ -142,6 +154,7 @@ public partial class QueueItemViewModel : ObservableObject
       TrimEndSeconds = value.Duration.TotalSeconds;
     }
 
+    OnPropertyChanged(nameof(InfoText));
     RaiseDurationDependents();
   }
 
@@ -226,6 +239,14 @@ public partial class QueueItemViewModel : ObservableObject
   partial void OnErrorChanged(string? value)
   {
     OnPropertyChanged(nameof(StatusText));
+  }
+
+  private string FormatSize(double bytes)
+  {
+    const double megabyte = 1024 * 1024;
+    return bytes >= megabyte
+      ? _localization.Format("Queue_SizeMbFormat", bytes / megabyte)
+      : _localization.Format("Queue_SizeKbFormat", bytes / 1024);
   }
 
   private void RaiseDurationDependents()

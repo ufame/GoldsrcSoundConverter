@@ -3,6 +3,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using GoldsrcSoundConverter.App.Composition;
 using GoldsrcSoundConverter.App.Infrastructure.FilePicker;
+using GoldsrcSoundConverter.App.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -27,6 +28,9 @@ public partial class App : Application
 
       _host = builder.Build();
       _host.Start();
+
+      // Create the localization service before main window XAML is loaded.
+      _host.Services.GetRequiredService<ILocalizationService>();
 
       _windowScope = _host.Services.CreateScope();
       var window = _windowScope.ServiceProvider.GetRequiredService<MainWindow>();
