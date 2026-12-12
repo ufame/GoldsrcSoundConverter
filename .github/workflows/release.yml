@@ -49,6 +49,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # gh release create --generate-notes needs git history and tags.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Download release archives
         uses: actions/download-artifact@v4
         with:
@@ -62,12 +67,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "${{ github.ref_name }}"
+          $version = $tag.TrimStart('v')
           $assets = Get-ChildItem dist -Recurse -File | Where-Object { $_.Name -match '\.(zip|tar\.gz)$' }
           if ($assets.Count -eq 0) { throw 'Release archives not found.' }
           Write-Host "Assets:"
           $assets | ForEach-Object { Write-Host "  $($_.Name)" }
           $exists = gh release view $tag --json tagName -q .tagName 2>$null
           if (-not $exists) {
-            gh release create $tag --title $tag --generate-notes
+            gh release create $tag --title "GoldSrc Sound Converter $version" --generate-notes
           }
           $assets | ForEach-Object { gh release upload $tag $_.FullName --clobber }
